@@ -1,6 +1,6 @@
 # Leonida Ledger — GTA VI Completion Tracker
 
-v1.0.0 (build 1). This is an installable PWA for tracking GTA VI. It covers:
+v1.0.6 (build 7). This is an installable PWA for tracking GTA VI. It covers:
 
 - Story missions: 91 main missions, interleaved with optional missions and tasks
 - Missables and choices
@@ -41,7 +41,7 @@ The service worker only registers in production builds. Use `npm run build && np
 
 | Project | Root Directory | Framework preset | Environment variables |
 |---|---|---|---|
-| server | `server` | Other | `MONGODB_URI`: Atlas connection string<br>`CLIENT_ORIGIN`: client URL(s), comma-separated, no trailing slash (e.g. `https://leonida-ledger.vercel.app`) |
+| server | `server` | Other | `MONGODB_URI`: Atlas connection string<br>`AUTH_SECRET`: 32+ random characters (`openssl rand -hex 32`); accounts are disabled without it<br>`CLIENT_ORIGIN`: client URL(s), comma-separated, no trailing slash (e.g. `https://leonida-ledger.vercel.app`) |
 | client | `client` | Vite | `VITE_API_URL`: server project URL, no trailing slash |
 
 - `server/vercel.json` rewrites every path to `api/index.ts`, which exports the Express app. Health check: `GET /api/health`.
@@ -68,6 +68,21 @@ The client behaves as follows:
 - When the tab regains focus or the network comes back online, the client compares its copy with the server's and the newer one is kept.
 - On a `409`, the client switches to the server's copy.
 - To share progress, enter the same code on another device (Save tab on mobile, side panel on desktop).
+
+## Accounts
+
+- On first launch, after the splash, the app offers Sign in / Sign up. "Skip for now" continues as a guest, and the Account card in the Save panel reopens the form.
+- Accounts need the server (`VITE_API_URL` set) and `AUTH_SECRET` on the server. Passwords are hashed with scrypt. Sessions are signed tokens valid for 30 days.
+- Signing up keeps the device's current sync code, so guest progress carries over. Signing in on another device loads the account's progress (the server copy wins over local progress on that device).
+- Signing out keeps progress on the device.
+
+| Method | Path | Behaviour |
+|---|---|---|
+| POST | `/api/auth/signup` | `{email, password, name?, profileId?}` returns `201 {token, user}`, or `409` if the email exists. |
+| POST | `/api/auth/login` | `{email, password}` returns `{token, user}`, or `401`. |
+| GET | `/api/auth/me` | Requires `Authorization: Bearer <token>`. Returns `{user}`. |
+
+There is no rate limiting. Add one (for example Vercel Firewall rules) before a public launch.
 
 ## Versioning
 

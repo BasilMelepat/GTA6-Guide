@@ -228,6 +228,32 @@ export const useProgress = () => {
     [adopt],
   );
 
+  /** Points this device at an account's sync code. The server copy wins when one exists; otherwise local progress is pushed. */
+  const linkProfile = useCallback(
+    async (id: string): Promise<void> => {
+      if (!PROFILE_ID_RE.test(id) && syncEnabled) return;
+      if (id === profileRef.current) return;
+      if (syncEnabled) {
+        try {
+          const remote = await fetchProgress(id);
+          clearTimeout(timerRef.current);
+          if (remote) {
+            dirtyRef.current = false;
+            adopt(remote);
+          } else {
+            dirtyRef.current = stateRef.current.updatedAt > 0;
+          }
+        } catch {
+          // Unreachable now: keep local progress and let the reconcile on the new code retry.
+        }
+      }
+      profileRef.current = id;
+      writeJson(PROFILE_KEY, id);
+      setProfileId(id);
+    },
+    [adopt],
+  );
+
   const retrySync = useCallback(() => void reconcile(profileRef.current), [reconcile]);
 
   return {
@@ -241,6 +267,7 @@ export const useProgress = () => {
     reset,
     importBackup,
     switchProfile,
+    linkProfile,
     retrySync,
   };
 };

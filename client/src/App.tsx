@@ -10,6 +10,10 @@ import { ProgressBar } from './components/ProgressBar';
 import { SectionBlock } from './components/SectionBlock';
 import { SidePanel } from './components/SidePanel';
 import { BottomNav } from './components/BottomNav';
+import { Splash } from './components/Splash';
+import { AuthGate } from './components/AuthGate';
+import { useAuth } from './hooks/useAuth';
+import { authAvailable, hasSeenGate, markGateSeen } from './lib/auth';
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -100,6 +104,13 @@ const ChapterTabs = ({ chapters, viewId, activeId, state, locks, onSelect }: Tab
 
 export const App = () => {
   const progress = useProgress();
+  const auth = useAuth(progress.linkProfile);
+  // First launch offers sign in / sign up once; "Skip for now" dismisses it and the Account card reopens it.
+  const [gateOpen, setGateOpen] = useState(() => authAvailable && !hasSeenGate());
+  const closeGate = () => {
+    markGateSeen();
+    setGateOpen(false);
+  };
   const { ui, patch, toggleCollapsed, setChapter, activeChapterId } = useUiState();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -170,7 +181,7 @@ export const App = () => {
       <div className="layout">
         <main className="main">
           {ui.screen === 'save' && !results ? (
-            <SidePanel progress={progress} />
+            <SidePanel progress={progress} auth={auth} onOpenAuth={() => setGateOpen(true)} />
           ) : (
             <>
               {!results && (
@@ -250,11 +261,13 @@ export const App = () => {
         </main>
 
         <aside className="aside" aria-label="Summary">
-          <SidePanel progress={progress} />
+          <SidePanel progress={progress} auth={auth} onOpenAuth={() => setGateOpen(true)} />
         </aside>
       </div>
 
       <BottomNav screen={ui.screen} onSelect={selectScreen} />
+      {gateOpen && <AuthGate auth={auth} profileId={progress.profileId} onClose={closeGate} />}
+      <Splash />
     </div>
   );
 };

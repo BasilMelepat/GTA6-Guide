@@ -64,3 +64,11 @@ export interface ProgressState {
 }
 
 export type SyncStatus = 'disabled' | 'loading' | 'syncing' | 'synced' | 'offline' | 'error';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  /** Sync code that holds this account's progress. */
+  profileId: string;
+}

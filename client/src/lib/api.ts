@@ -18,7 +18,7 @@ export class ApiError extends Error {
 }
 
 /** status 0 = network failure / timeout / offline. */
-const request = async (path: string, init: RequestInit = {}): Promise<unknown> => {
+export const request = async (path: string, init: RequestInit = {}): Promise<unknown> => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {

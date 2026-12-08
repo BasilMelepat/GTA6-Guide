@@ -47,6 +47,8 @@ export const SyncCard = ({ profileId, sync, switchProfile, retrySync }: Props) =
     }
   };
 
+  if (!sync.enabled) return null;
+
   return (
     <div className="card">
       <div className="card-head">
@@ -57,7 +59,6 @@ export const SyncCard = ({ profileId, sync, switchProfile, retrySync }: Props) =
         </span>
       </div>
 
-      {sync.enabled ? (
         <>
           <p className="muted">Enter this code on another device to share progress.</p>
           <div className="code-row">
@@ -92,9 +93,6 @@ export const SyncCard = ({ profileId, sync, switchProfile, retrySync }: Props) =
             <p className="muted small">Last synced {new Date(sync.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
           )}
         </>
-      ) : (
-        <p className="muted">Progress is saved on this device. Set VITE_API_URL to enable cross-device sync.</p>
-      )}
     </div>
   );
 };

@@ -2,6 +2,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import cors from 'cors';
 import { connectDb } from './db.js';
 import { progressRouter } from './routes/progress.js';
+import { authRouter } from './routes/auth.js';
 
 const allowedOrigins = (process.env.CLIENT_ORIGIN ?? '')
   .split(',')
@@ -27,6 +28,7 @@ export const createApp = () => {
     connectDb().then(() => next(), next);
   });
   app.use('/api/progress', progressRouter);
+  app.use('/api/auth', authRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

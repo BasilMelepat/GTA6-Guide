@@ -6,6 +6,8 @@ import { tally, weightedPercent } from '../lib/selectors';
 import { fmtPct } from '../lib/format';
 import { ProgressBar } from './ProgressBar';
 import { SyncCard } from './SyncCard';
+import { AccountCard } from './AccountCard';
+import type { AuthApi } from '../hooks/useAuth';
 
 const viewItems = (id: ViewId) => views.find((v) => v.id === id)?.chapters.flatMap(chapterItems) ?? [];
 const completionItems = viewItems('complete');
@@ -17,7 +19,13 @@ const downloadJson = (filename: string, data: unknown) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-export const SidePanel = ({ progress }: { progress: ProgressApi }) => {
+interface Props {
+  progress: ProgressApi;
+  auth: AuthApi;
+  onOpenAuth: () => void;
+}
+
+export const SidePanel = ({ progress, auth, onOpenAuth }: Props) => {
   const { state } = progress;
   const [armed, setArmed] = useState(false);
   const [backupMsg, setBackupMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -77,6 +85,8 @@ export const SidePanel = ({ progress }: { progress: ProgressApi }) => {
           ))}
         </ul>
       </div>
+
+      <AccountCard auth={auth} onOpenAuth={onOpenAuth} />
 
       <SyncCard profileId={progress.profileId} sync={progress.sync} switchProfile={progress.switchProfile} retrySync={progress.retrySync} />
 
