@@ -1,0 +1,80 @@
+# Leonida Ledger — GTA VI Completion Tracker
+
+v1.0.0 (build 1). This is an installable PWA for tracking GTA VI. It covers:
+
+- Story missions: 91 main missions, interleaved with optional missions and tasks
+- Missables and choices
+- Strangers & Freaks and other side strands
+- Collectibles, discovery and activities
+- The 35-line weighted 100% checklist
+
+Progress is saved on the device and can optionally sync across devices with a code (`GTA6-XXXX-XXXX`).
+
+Data sources: GTABase (100% weights), Dexerto and Dork (mission order), Stealthy Gaming (35-line checklist) and oslink (card sets). The app is fan-made and not affiliated with Rockstar Games.
+
+```
+client/   React 19 + TypeScript + Vite PWA (hand-written service worker)
+server/   Express + Mongoose API (Vercel serverless or plain Node)
+```
+
+## Local development
+
+```bash
+# server
+cd server
+cp .env.example .env        # set MONGODB_URI, CLIENT_ORIGIN=http://localhost:5173
+npm install
+npm run dev                 # http://localhost:4000
+
+# client
+cd client
+cp .env.example .env        # VITE_API_URL=http://localhost:4000
+npm install
+npm run dev                 # http://localhost:5173
+```
+
+If `VITE_API_URL` is empty, the client runs in local-only mode. Progress stays in localStorage, and the Export and Import buttons handle backups.
+
+The service worker only registers in production builds. Use `npm run build && npm run preview` to test offline behaviour or installation.
+
+## Deploying on Vercel (two projects, one repo)
+
+| Project | Root Directory | Framework preset | Environment variables |
+|---|---|---|---|
+| server | `server` | Other | `MONGODB_URI`: Atlas connection string<br>`CLIENT_ORIGIN`: client URL(s), comma-separated, no trailing slash (e.g. `https://leonida-ledger.vercel.app`) |
+| client | `client` | Vite | `VITE_API_URL`: server project URL, no trailing slash |
+
+- `server/vercel.json` rewrites every path to `api/index.ts`, which exports the Express app. Health check: `GET /api/health`.
+- `client/vercel.json` does three things:
+  - Rewrites SPA routes to `index.html`.
+  - Serves `sw.js` with `no-cache`, so updates propagate.
+  - Marks `/assets/*` as immutable.
+- `VITE_API_URL` is inlined at build time, so redeploy the client after changing it.
+- If `CLIENT_ORIGIN` is empty, the server allows any origin. Set it in production.
+- In MongoDB Atlas Network Access, allow `0.0.0.0/0`. Vercel functions have no fixed IPs.
+
+## API
+
+| Method | Path | Behaviour |
+|---|---|---|
+| GET | `/api/progress/:code` | Returns `200 {profileId, checked[], counts{}, choices{}, updatedAt}`, or `404` if the code has nothing saved. |
+| PUT | `/api/progress/:code` | Upserts the progress. Returns `409 {error, progress}` if the stored `updatedAt` is newer. |
+
+Sync is last-write-wins, based on the client timestamp.
+
+The client behaves as follows:
+
+- Edits are saved locally right away and pushed to the server after about 1 s.
+- When the tab regains focus or the network comes back online, the client compares its copy with the server's and the newer one is kept.
+- On a `409`, the client switches to the server's copy.
+- To share progress, enter the same code on another device (Save tab on mobile, side panel on desktop).
+
+## Versioning
+
+The `version` and `build` fields in `client/package.json` and `server/package.json` are the source of truth. The client shows `v{version} · build {build}` (injected via `__APP_VERSION__`). Each release also invalidates the service-worker cache through the `?v=` query on registration.
+
+## Data model notes (`client/src/data/gta6.ts`)
+
+- Item ids are stable slugs. Renaming a mission changes its id and orphans saved progress, so keep the old `name` slug or migrate ids before renaming.
+- Shared item objects appear in both Story and Side. Totals are de-duplicated by id.
+- 100% lines (`pc-*`) either read another counter's value through `ref`, or are computed (`derivedFrom`) from the main missions or the card sets.

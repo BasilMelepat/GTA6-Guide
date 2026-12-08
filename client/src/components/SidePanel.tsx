@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import type { ViewId } from '../types';
+import type { ProgressApi } from '../hooks/useProgress';
+import { views, chapterItems, mainMissionIds } from '../data/gta6';
+import { tally, weightedPercent } from '../lib/selectors';
+import { fmtPct } from '../lib/format';
+import { ProgressBar } from './ProgressBar';
+import { SyncCard } from './SyncCard';
+
+const viewItems = (id: ViewId) => views.find((v) => v.id === id)?.chapters.flatMap(chapterItems) ?? [];
+const completionItems = viewItems('complete');
+
+const downloadJson = (filename: string, data: unknown) => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+export const SidePanel = ({ progress }: { progress: ProgressApi }) => {
+  const { state } = progress;
+  const [armed, setArmed] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+
+  const mainDone = mainMissionIds.filter((id) => state.checked[id]).length;
+  const stats = [
+    { label: 'Main missions', value: `${mainDone}/${mainMissionIds.length}`, pct: (mainDone / mainMissionIds.length) * 100 },
+    ...(['side', 'collect'] as const).map((id) => {
+      const t = tally(viewItems(id), state);
+      return { label: views.find((v) => v.id === id)!.label, value: `${t.done}/${t.total}`, pct: t.pct };
+    }),
+  ];
+  const hundred = weightedPercent(completionItems, state);
+
+  const onImport = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const result = progress.importBackup(JSON.parse(await file.text()));
+      setBackupMsg(result.ok ? { tone: 'ok', text: 'Backup restored.' } : { tone: 'err', text: result.error });
+    } catch {
+      setBackupMsg({ tone: 'err', text: 'Could not read that file.' });
+    }
+  };
+
+  const onReset = () => {
+    if (!armed) return setArmed(true);
+    progress.reset();
+    setArmed(false);
+  };
+
+  return (
+    <div className="panel">
+      <div className="card hero">
+        <span className="eyebrow">In-game 100% estimate</span>
+        <strong className="big">{fmtPct(hundred)}</strong>
+        <ProgressBar pct={hundred} label="100% completion estimate" />
+      </div>
+
+      <div className="card">
+        <h3>Progress</h3>
+        <ul className="stats">
+          {stats.map((s) => (
+            <li key={s.label}>
+              <span>{s.label}</span>
+              <b>{s.value}</b>
+              <ProgressBar pct={s.pct} size="sm" label={s.label} />
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <SyncCard profileId={progress.profileId} sync={progress.sync} switchProfile={progress.switchProfile} retrySync={progress.retrySync} />
+
+      <div className="card">
+        <h3>Backup</h3>
+        <div className="btn-row">
+          <button type="button" className="pill" onClick={() => downloadJson(`leonida-ledger-${new Date().toISOString().slice(0, 10)}.json`, state)}>
+            Export
+          </button>
+          <button type="button" className="pill" onClick={() => fileRef.current?.click()}>
+            Import
+          </button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onImport} />
+        </div>
+        {backupMsg && <p className={`msg msg-${backupMsg.tone}`}>{backupMsg.text}</p>}
+        <button type="button" className={`pill danger${armed ? ' is-armed' : ''}`} onClick={onReset}>
+          {armed ? 'Tap again to erase everything' : 'Reset all progress'}
+        </button>
+      </div>
+
+      <p className="version">
+        v{__APP_VERSION__.replace('+', ' · build ')} · Fan-made, not affiliated with Rockstar Games
+      </p>
+    </div>
+  );
+};

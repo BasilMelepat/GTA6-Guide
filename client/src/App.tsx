@@ -1,0 +1,260 @@
+import { useDeferredValue, useMemo, useState } from 'react';
+import { rollGreeting, type Greeting } from './data/greetings';
+import type { Chapter, Item, ProgressState, Section, ViewId } from './types';
+import { allChapters, chapterItems, storyChapters, trackedItems, views } from './data/gta6';
+import { useProgress } from './hooks/useProgress';
+import { useUiState, type Filter, type Screen } from './hooks/useUiState';
+import { chapterLocks, isDone, tally, unlockKeysFor, weightedPercent, type ChapterLock } from './lib/selectors';
+import { fmtPct } from './lib/format';
+import { ProgressBar } from './components/ProgressBar';
+import { SectionBlock } from './components/SectionBlock';
+import { SidePanel } from './components/SidePanel';
+import { BottomNav } from './components/BottomNav';
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'main', label: 'Main' },
+  { id: 'optional', label: 'Optional & side' },
+  { id: 'missable', label: 'Missables & choices' },
+];
+
+const matchesFilter = (item: Item, filter: Filter) => {
+  if (filter === 'all') return true;
+  if (item.kind !== 'check') return false;
+  if (filter === 'main') return item.type === 'main';
+  if (filter === 'optional') return item.type !== undefined && item.type !== 'main';
+  return (item.flags?.length ?? 0) > 0;
+};
+
+const matchesQuery = (item: Item, q: string) =>
+  [item.name, item.note, ...(item.kind === 'check' ? (item.choices ?? []) : [])].some((s) => s?.toLowerCase().includes(q));
+
+interface SearchGroup {
+  key: string;
+  chapter: Chapter;
+  section: Section;
+  items: Item[];
+}
+
+/** Global search over Story/Side/Collect; each item listed once at its first occurrence. */
+const searchAll = (q: string, locks: Map<string, ChapterLock>): SearchGroup[] => {
+  const hidden = new Set(storyChapters.filter((c) => locks.has(c.id)).flatMap((c) => chapterItems(c).map((i) => i.id)));
+  const seen = new Set<string>(hidden);
+  return allChapters
+    .filter((c) => c.id !== 'complete')
+    .flatMap((chapter) =>
+      chapter.sections.map((section) => ({
+        key: `${chapter.id}:${section.id}`,
+        chapter,
+        section,
+        items: section.items.filter((i) => !seen.has(i.id) && matchesQuery(i, q) && seen.add(i.id)),
+      })),
+    )
+    .filter((g) => g.items.length > 0);
+};
+
+/** 100% chapters report the weighted in-game estimate; others report item completion. */
+const chapterPct = (c: Chapter, viewId: ViewId, state: ProgressState) =>
+  viewId === 'complete' ? weightedPercent(chapterItems(c), state) : tally(chapterItems(c), state).pct;
+
+interface TabsProps {
+  chapters: Chapter[];
+  viewId: ViewId;
+  activeId: string;
+  state: ProgressState;
+  locks: Map<string, ChapterLock>;
+  onSelect: (id: string) => void;
+}
+
+const LockIcon = () => (
+  <svg className="lock" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
+const ChapterTabs = ({ chapters, viewId, activeId, state, locks, onSelect }: TabsProps) => (
+  <div className="tabs" role="tablist" aria-label="Chapters">
+    {chapters.map((c) => {
+      const pct = chapterPct(c, viewId, state);
+      const locked = locks.has(c.id);
+      return (
+        <button key={c.id} type="button" role="tab" aria-selected={c.id === activeId} className={`tab${c.id === activeId ? ' is-active' : ''}${pct >= 100 ? ' is-complete' : ''}${locked ? ' is-locked' : ''}`} onClick={() => onSelect(c.id)}>
+          <span className="tab-short">{c.short}</span>
+          <span className="tab-pct">
+            {locked ? (
+              <>
+                <LockIcon />
+                <span className="sr">locked</span>
+              </>
+            ) : (
+              fmtPct(pct)
+            )}
+          </span>
+          <span className="tab-meter" style={{ width: locked ? 0 : `${pct}%` }} />
+        </button>
+      );
+    })}
+  </div>
+);
+
+export const App = () => {
+  const progress = useProgress();
+  const { ui, patch, toggleCollapsed, setChapter, activeChapterId } = useUiState();
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query.trim().toLowerCase());
+  const { state } = progress;
+
+  const overall = useMemo(() => tally(trackedItems, state), [state]);
+  // Rolled once per visit so the speaker doesn't change on every tick.
+  const [greeting] = useState<Greeting>(() => rollGreeting(new Date().getHours(), tally(trackedItems, state).pct));
+  const locks = useMemo(() => chapterLocks(state), [state]);
+  const results = useMemo(() => (deferredQuery.length >= 2 ? searchAll(deferredQuery, locks) : null), [deferredQuery, locks]);
+
+  const viewId: ViewId = ui.screen === 'save' ? 'story' : ui.screen;
+  const view = views.find((v) => v.id === viewId)!;
+  const chapter = view.chapters.find((c) => c.id === activeChapterId(viewId)) ?? view.chapters[0];
+  const chapterTally = tally(chapterItems(chapter), state);
+  const chapterPctValue = chapterPct(chapter, viewId, state);
+  const showFilters = viewId === 'story' || viewId === 'side';
+  const lock = locks.get(chapter.id);
+  const actions = { toggleCheck: progress.toggleCheck, setCount: progress.setCount, setChoice: progress.setChoice };
+
+  const visibleItems = (items: Item[]) =>
+    items.filter((i) => (!showFilters || matchesFilter(i, ui.filter)) && (!ui.hideDone || !isDone(i, state)));
+
+  const selectScreen = (s: Screen) => {
+    patch({ screen: s });
+    setQuery('');
+    window.scrollTo({ top: 0 });
+  };
+
+  const renderSection = (section: Section, key: string, items: Item[], heading?: string) => (
+    <SectionBlock
+      key={key}
+      section={section}
+      visible={items}
+      heading={heading}
+      collapsed={Boolean(ui.collapsed[key])}
+      onToggleCollapsed={() => toggleCollapsed(key)}
+      state={state}
+      showSpoilers={ui.showSpoilers}
+      actions={actions}
+    />
+  );
+
+  return (
+    <div className="app">
+      <header className="top">
+        <div className="top-inner">
+          <div className="greet">
+            <span className="avatar" aria-hidden="true" style={{ background: `linear-gradient(145deg, ${greeting.hue[0]}, ${greeting.hue[1]})` }}>
+              <img src={greeting.image} alt="" width={48} height={48} onError={(e) => e.currentTarget.remove()} />
+              {greeting.initials}
+            </span>
+            <div className="greet-text">
+              <span className="eyebrow">{greeting.name} says</span>
+              <h1>{greeting.line}</h1>
+            </div>
+          </div>
+          <div className="overall">
+            <div className="overall-text">
+              <span>{overall.done} / {overall.total} tracked</span>
+              <b>{fmtPct(overall.pct)}</b>
+            </div>
+            <ProgressBar pct={overall.pct} label="Overall progress" />
+          </div>
+        </div>
+      </header>
+
+      <div className="layout">
+        <main className="main">
+          {ui.screen === 'save' && !results ? (
+            <SidePanel progress={progress} />
+          ) : (
+            <>
+              {!results && (
+                <>
+                <ChapterTabs chapters={view.chapters} viewId={viewId} activeId={chapter.id} state={state} locks={locks} onSelect={(id) => setChapter(viewId, id)} />
+
+                <div className="chapter-head">
+                  <div>
+                    <h2>{chapter.label}</h2>
+                    <p className="sub">{chapter.sub}</p>
+                  </div>
+                  <div className="chapter-stat">
+                    <b>{viewId === 'complete' ? fmtPct(chapterPctValue) : `${chapterTally.done}/${chapterTally.total}`}</b>
+                    <ProgressBar pct={chapterPctValue} size="sm" label={`${chapter.label} progress`} />
+                  </div>
+                </div>
+
+                {!lock && (
+                <div className="chips" role="toolbar" aria-label="Filters">
+                  {showFilters &&
+                    FILTERS.map((f) => (
+                      <button key={f.id} type="button" className={`chip${ui.filter === f.id ? ' is-on' : ''}`} aria-pressed={ui.filter === f.id} onClick={() => patch({ filter: f.id })}>
+                        {f.label}
+                      </button>
+                    ))}
+                  <button type="button" className={`chip toggle${ui.hideDone ? ' is-on' : ''}`} aria-pressed={ui.hideDone} onClick={() => patch({ hideDone: !ui.hideDone })}>
+                    Hide done
+                  </button>
+                  {viewId === 'story' && (
+                    <button type="button" className={`chip toggle${ui.showSpoilers ? ' is-on' : ''}`} aria-pressed={ui.showSpoilers} onClick={() => patch({ showSpoilers: !ui.showSpoilers })}>
+                      Show spoilers
+                    </button>
+                  )}
+                </div>
+                )}
+                </>
+              )}
+
+              <div className="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-4-4" />
+                </svg>
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search missions, collectibles, notes…" aria-label="Search" />
+                {query && (
+                  <button type="button" className="clear" aria-label="Clear search" onClick={() => setQuery('')}>
+                    ×
+                  </button>
+                )}
+              </div>
+
+              {results ? (
+                <>
+                  <p className="sub results-sub">
+                    {results.reduce((n, g) => n + g.items.length, 0)} matches for “{query.trim()}”
+                  </p>
+                  {results.length === 0 ? <p className="empty">No matches.</p> : results.map((g) => renderSection(g.section, `search:${g.key}`, g.items, g.chapter.label))}
+                </>
+              ) : lock ? (
+                <div className="locked-card" role="status">
+                  <LockIcon />
+                  <h3>{chapter.label} is locked</h3>
+                  <p>
+                    {lock.remaining === 0
+                      ? `Finish ${lock.blocker.label} to open it.`
+                      : `Tick ${lock.remaining} more main mission${lock.remaining === 1 ? '' : 's'} in ${lock.blocker.label} to open it. Optional missions and tasks don't count.`}
+                  </p>
+                  <button type="button" className="pill" onClick={() => progress.unlockChapters(unlockKeysFor(chapter, locks))}>
+                    Unlock early
+                  </button>
+                </div>
+              ) : (
+                chapter.sections.map((s) => renderSection(s, `${chapter.id}:${s.id}`, visibleItems(s.items)))
+              )}
+            </>
+          )}
+        </main>
+
+        <aside className="aside" aria-label="Summary">
+          <SidePanel progress={progress} />
+        </aside>
+      </div>
+
+      <BottomNav screen={ui.screen} onSelect={selectScreen} />
+    </div>
+  );
+};
