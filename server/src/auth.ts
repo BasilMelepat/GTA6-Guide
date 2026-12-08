@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { HttpError } from './errors.js';
-import { User } from './models/User.js';
+import { User, type UserDoc } from './models/User.js';
 
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const KEY_LENGTH = 64;
@@ -56,8 +56,6 @@ export const generateProfileId = (): string => {
   const block = () => Array.from(randomBytes(4), (b) => PROFILE_ALPHABET[b % PROFILE_ALPHABET.length]).join('');
   return `GTA6-${block()}-${block()}`;
 };
-
-export type UserDoc = NonNullable<Awaited<ReturnType<typeof User.findById>>>;
 
 export const toPublicUser = (user: UserDoc) => ({
   id: String(user._id),

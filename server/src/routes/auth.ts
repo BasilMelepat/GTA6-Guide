@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
-import { User } from '../models/User.js';
-import { generateProfileId, hashPassword, requireUser, signToken, toPublicUser, verifyPassword, type UserDoc } from '../auth.js';
+import { User, type UserDoc } from '../models/User.js';
+import { generateProfileId, hashPassword, requireUser, signToken, toPublicUser, verifyPassword } from '../auth.js';
 import { PROFILE_ID_RE, parseCredentials } from '../validation.js';
 
 type Handler = (req: Request, res: Response) => Promise<void>;
@@ -19,7 +19,7 @@ authRouter.post(
       res.status(400).json({ error: parsed.error });
       return;
     }
-    const { email, password, name, profileId } = parsed.value;
+    const { email, password, name, profileId: requested } = parsed.value;
 
     if (await User.exists({ email })) {
       res.status(409).json({ error: 'An account with this email already exists' });
@@ -27,15 +27,15 @@ authRouter.post(
     }
 
     // Keep the device's existing sync code when free, so guest progress carries over.
-    const wantsCode = profileId !== undefined && PROFILE_ID_RE.test(profileId) && !(await User.exists({ profileId }));
+    const keepRequested = requested !== undefined && PROFILE_ID_RE.test(requested) && !(await User.exists({ profileId: requested }));
     try {
       const user = await User.create({
         email,
         name: name || email.split('@')[0],
         passwordHash: await hashPassword(password),
-        profileId: wantsCode ? profileId : generateProfileId(),
+        profileId: keepRequested && requested ? requested : generateProfileId(),
       });
-      res.status(201).json({ token: signToken(String(user._id)), user: toPublicUser(user as UserDoc) });
+      res.status(201).json({ token: signToken(String(user._id)), user: toPublicUser(user) });
     } catch (err) {
       if (!isDuplicateKey(err)) throw err;
       res.status(409).json({ error: 'An account with this email already exists' });
@@ -57,7 +57,7 @@ authRouter.post(
       res.status(401).json({ error: 'Incorrect email or password' });
       return;
     }
-    res.json({ token: signToken(String(user._id)), user: toPublicUser(user as UserDoc) });
+    res.json({ token: signToken(String(user._id)), user: toPublicUser(user) });
   }),
 );
 
