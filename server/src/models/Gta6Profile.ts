@@ -1,4 +1,5 @@
-import { Schema, model, models, type Model, type InferSchemaType } from 'mongoose';
+import mongoose, { type Model, type InferSchemaType } from 'mongoose';
+const { Schema, model, models } = mongoose;
 
 /** Links a shared account to the sync code that holds its GTA VI progress. Kept apart from `users` so the RDR2 app never sees it. */
 const profileSchema = new Schema(

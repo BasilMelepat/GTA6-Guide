@@ -1,4 +1,5 @@
-import { Schema, model, models, type HydratedDocument, type InferSchemaType, type Model } from 'mongoose';
+import mongoose, { type HydratedDocument, type InferSchemaType, type Model } from 'mongoose';
+const { Schema, model, models } = mongoose;
 
 /**
  * Shared with the RDR2 guide: both servers read and write the same `users` collection.
