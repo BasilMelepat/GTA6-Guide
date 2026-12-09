@@ -9,7 +9,6 @@ import { readJson, writeJson } from '../lib/storage';
 const PROGRESS_KEY = 'gta6:progress';
 const PUSH_DELAY_MS = 1000;
 
-const isString = (v: unknown): v is string => typeof v === 'string';
 const isAnything = (v: unknown): v is unknown => v !== undefined;
 
 const loadLocal = (): ProgressState => toProgressState(readJson(PROGRESS_KEY, null, isAnything)) ?? emptyProgress();
