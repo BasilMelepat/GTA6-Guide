@@ -14,6 +14,7 @@ import { Splash } from './components/Splash';
 import { AuthGate } from './components/AuthGate';
 import { useAuth } from './hooks/useAuth';
 import { authAvailable, hasSeenGate, markGateSeen } from './lib/auth';
+import { legacyProfileId } from './lib/profile';
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -103,8 +104,8 @@ const ChapterTabs = ({ chapters, viewId, activeId, state, locks, onSelect }: Tab
 );
 
 export const App = () => {
-  const progress = useProgress();
-  const auth = useAuth(progress.linkProfile);
+  const auth = useAuth();
+  const progress = useProgress(auth.token || null);
   // First launch offers sign in / sign up once; "Skip for now" dismisses it and the Account card reopens it.
   const [gateOpen, setGateOpen] = useState(() => authAvailable && !hasSeenGate());
   const closeGate = () => {
@@ -266,7 +267,7 @@ export const App = () => {
       </div>
 
       <BottomNav screen={ui.screen} onSelect={selectScreen} />
-      {gateOpen && <AuthGate auth={auth} profileId={progress.profileId} onClose={closeGate} />}
+      {gateOpen && <AuthGate auth={auth} profileId={legacyProfileId()} onClose={closeGate} />}
       <Splash />
     </div>
   );

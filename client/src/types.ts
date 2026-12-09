@@ -69,6 +69,6 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  /** Sync code that holds this account's progress. */
+  /** Storage key for this account's progress (server-side only; the client does not use it). */
   profileId: string;
 }

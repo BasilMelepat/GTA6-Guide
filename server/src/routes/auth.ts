@@ -1,9 +1,9 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import rateLimit from 'express-rate-limit';
 import { User, type UserDoc } from '../models/User.js';
-import { Gta6Profile } from '../models/Gta6Profile.js';
-import { DUMMY_HASH, generateProfileId, hashPassword, requireUser, signToken, toPublicUser, verifyPassword } from '../auth.js';
-import { PROFILE_ID_RE, parseCredentials } from '../validation.js';
+import { profileIdFor } from '../profiles.js';
+import { DUMMY_HASH, hashPassword, requireUser, signToken, toPublicUser, verifyPassword } from '../auth.js';
+import { parseCredentials } from '../validation.js';
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
@@ -17,25 +17,6 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many attempts. Try again in a few minutes.' },
 });
-
-/** Sync code for this account. Created on first use: an existing RDR2 account gets one the first time it signs in here. */
-const profileIdFor = async (user: UserDoc, requested?: string): Promise<string> => {
-  const existing = await Gta6Profile.findOne({ userId: user._id });
-  if (existing) return existing.profileId;
-
-  // Keep the device's current code when it's free, so guest progress carries over.
-  const keep = requested !== undefined && PROFILE_ID_RE.test(requested) && !(await Gta6Profile.exists({ profileId: requested }));
-  try {
-    const created = await Gta6Profile.create({ userId: user._id, profileId: keep && requested ? requested : generateProfileId() });
-    return created.profileId;
-  } catch (err) {
-    if (!isDuplicateKey(err)) throw err;
-    // Lost a race (parallel request or code taken): use whatever is stored, else retry once with a fresh code.
-    const raced = await Gta6Profile.findOne({ userId: user._id });
-    if (raced) return raced.profileId;
-    return (await Gta6Profile.create({ userId: user._id, profileId: generateProfileId() })).profileId;
-  }
-};
 
 const sessionFor = async (user: UserDoc, requested?: string) => ({
   token: signToken(String(user._id)),

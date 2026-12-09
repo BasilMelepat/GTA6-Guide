@@ -1,6 +1,6 @@
 # Leonida Ledger — GTA VI Completion Tracker
 
-v1.0.11 (build 12). This is an installable PWA for tracking GTA VI. It covers:
+v1.0.13 (build 14). This is an installable PWA for tracking GTA VI. It covers:
 
 - Story missions: 91 main missions, interleaved with optional missions and tasks
 - Missables and choices
@@ -8,7 +8,7 @@ v1.0.11 (build 12). This is an installable PWA for tracking GTA VI. It covers:
 - Collectibles, discovery and activities
 - The 35-line weighted 100% checklist
 
-Progress is saved on the device and can optionally sync across devices with a code (`GTA6-XXXX-XXXX`).
+Progress is saved on the device. Signing in syncs it across devices.
 
 Data sources: GTABase (100% weights), Dexerto and Dork (mission order), Stealthy Gaming (35-line checklist) and oslink (card sets). The app is fan-made and not affiliated with Rockstar Games.
 
@@ -57,8 +57,8 @@ The service worker only registers in production builds. Use `npm run build && np
 
 | Method | Path | Behaviour |
 |---|---|---|
-| GET | `/api/progress/:code` | Returns `200 {profileId, checked[], counts{}, choices{}, updatedAt}`, or `404` if the code has nothing saved. |
-| PUT | `/api/progress/:code` | Upserts the progress. Returns `409 {error, progress}` if the stored `updatedAt` is newer. |
+| GET | `/api/progress/me` | Bearer token required. Returns `200 {profileId, checked[], counts{}, choices{}, updatedAt}` for the signed-in account, or `404` if nothing is saved yet. |
+| PUT | `/api/progress/me` | Bearer token required. Upserts the account's progress. Returns `409 {error, progress}` if the stored `updatedAt` is newer. |
 
 Sync is last-write-wins, based on the client timestamp.
 
@@ -67,14 +67,14 @@ The client behaves as follows:
 - Edits are saved locally right away and pushed to the server after about 1 s.
 - When the tab regains focus or the network comes back online, the client compares its copy with the server's and the newer one is kept.
 - On a `409`, the client switches to the server's copy.
-- To share progress, enter the same code on another device (Save tab on mobile, side panel on desktop).
+- Syncing needs a sign-in. Guests stay local. Signing in on another device loads the account's progress.
 
 ## Accounts (shared with the RDR2 guide)
 
 - Accounts live in the same MongoDB `users` collection as the RDR2 guide, so one email and password works on both apps. Each app keeps its own session. Signing in on one does not sign you in on the other.
 - Point `MONGODB_URI` at the same database as the RDR2 server (same database name). The GTA VI server declares only `email`, `name` and `passwordHash` and never touches the RDR2 fields (`checked`, `progressUpdatedAt`). It does not create indexes on `users`; the RDR2 server owns them.
 - Passwords are hashed with bcrypt (cost 12, 72-character cap), identical to the RDR2 guide. GTA VI sessions are signed tokens (`AUTH_SECRET`) sent as a Bearer header and valid for 30 days.
-- Each account is linked to a sync code in its own collection, `gta6profiles` (`userId`, `profileId`). The first sign-in on a device keeps that device's code when it is free, so guest progress carries over. An RDR2-only account gets its link the first time it signs in here.
+- Each account is linked to a storage key in its own collection, `gta6profiles` (`userId`, `profileId`); progress documents in `progresses` are stored under that key. Users never see or enter it. The first sign-in on a device adopts that device's pre-account key when it is free, so progress saved earlier carries over. An RDR2-only account gets its link the first time it signs in here.
 - Signing in on another device loads the account's progress (the server copy wins over local progress on that device). Signing out keeps progress on the device.
 - Auth routes are rate limited to 20 requests per 15 minutes per client (per serverless instance, as in RDR2).
 

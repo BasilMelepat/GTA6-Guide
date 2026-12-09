@@ -5,7 +5,7 @@ import { EMAIL_RE, MIN_PASSWORD } from '../lib/auth';
 interface Props {
   auth: AuthApi;
   /** Sync code of this device, offered to a new account so guest progress carries over. */
-  profileId: string;
+  profileId?: string;
   onClose: () => void;
 }
 

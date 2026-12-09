@@ -1,6 +1,9 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { Progress } from '../models/Progress.js';
-import { PROFILE_ID_RE, parseProgress } from '../validation.js';
+import type { UserDoc } from '../models/User.js';
+import { requireUser } from '../auth.js';
+import { profileIdFor } from '../profiles.js';
+import { parseProgress } from '../validation.js';
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
@@ -15,20 +18,16 @@ const toPayload = (doc: InstanceType<typeof Progress>) => ({
 
 export const progressRouter = Router();
 
-progressRouter.param('profileId', (req, res, next, id: string) => {
-  if (!PROFILE_ID_RE.test(id)) {
-    res.status(400).json({ error: 'Invalid sync code' });
-    return;
-  }
-  next();
-});
+// Progress belongs to the signed-in account; there is no public, code-addressed access.
+progressRouter.use(requireUser);
 
 progressRouter.get(
-  '/:profileId',
-  wrap(async (req, res) => {
-    const doc = await Progress.findOne({ profileId: req.params.profileId });
+  '/me',
+  wrap(async (_req, res) => {
+    const profileId = await profileIdFor(res.locals.user as UserDoc);
+    const doc = await Progress.findOne({ profileId });
     if (!doc) {
-      res.status(404).json({ error: 'No progress saved for this code' });
+      res.status(404).json({ error: 'No progress saved yet' });
       return;
     }
     res.json(toPayload(doc));
@@ -37,7 +36,7 @@ progressRouter.get(
 
 // Last-write-wins on the client's timestamp; an older write gets 409 with the newer server copy.
 progressRouter.put(
-  '/:profileId',
+  '/me',
   wrap(async (req, res) => {
     const parsed = parseProgress(req.body);
     if (!parsed.ok) {
@@ -45,7 +44,7 @@ progressRouter.put(
       return;
     }
     const { checked, counts, choices, updatedAt } = parsed.value;
-    const profileId = req.params.profileId;
+    const profileId = await profileIdFor(res.locals.user as UserDoc);
 
     const existing = await Progress.findOne({ profileId });
     if (existing && existing.clientUpdatedAt > updatedAt) {

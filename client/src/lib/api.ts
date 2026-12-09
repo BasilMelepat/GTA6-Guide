@@ -47,10 +47,12 @@ const parseOrThrow = (body: unknown): ProgressState => {
   return state;
 };
 
-/** Returns null when no progress exists for the code (404). */
-export const fetchProgress = async (profileId: string): Promise<ProgressState | null> => {
+const authed = (token: string): HeadersInit => ({ Authorization: `Bearer ${token}` });
+
+/** Returns null when the account has no saved progress yet (404). */
+export const fetchProgress = async (token: string): Promise<ProgressState | null> => {
   try {
-    return parseOrThrow(await request(`/api/progress/${encodeURIComponent(profileId)}`));
+    return parseOrThrow(await request('/api/progress/me', { headers: authed(token) }));
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;
@@ -59,10 +61,11 @@ export const fetchProgress = async (profileId: string): Promise<ProgressState | 
 
 export type PushResult = { kind: 'saved'; state: ProgressState } | { kind: 'conflict'; state: ProgressState };
 
-export const pushProgress = async (profileId: string, state: ProgressState): Promise<PushResult> => {
+export const pushProgress = async (token: string, state: ProgressState): Promise<PushResult> => {
   try {
-    const body = await request(`/api/progress/${encodeURIComponent(profileId)}`, {
+    const body = await request('/api/progress/me', {
       method: 'PUT',
+      headers: authed(token),
       body: JSON.stringify(toServerPayload(state)),
     });
     return { kind: 'saved', state: parseOrThrow(body) };

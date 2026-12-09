@@ -6,8 +6,8 @@ import { authAvailable, clearSession, fetchMe, saveSession, signIn, signUp, stor
 export type AuthMode = 'signin' | 'signup';
 export type AuthResult = { ok: true } | { ok: false; error: string };
 
-/** `onLinked` receives the account's sync code after a successful sign in or sign up. */
-export const useAuth = (onLinked: (profileId: string) => Promise<void> | void) => {
+export const useAuth = () => {
+  const [token, setToken] = useState<string>(storedToken);
   const [user, setUser] = useState<AuthUser | null>(() => (storedToken() ? storedUser() : null));
 
   // Re-validate a stored session. Offline keeps the cached user; an expired token signs out.
@@ -18,6 +18,7 @@ export const useAuth = (onLinked: (profileId: string) => Promise<void> | void) =
       if (err instanceof ApiError && err.status === 401) {
         clearSession();
         setUser(null);
+        setToken('');
       }
     });
   }, []);
@@ -28,22 +29,23 @@ export const useAuth = (onLinked: (profileId: string) => Promise<void> | void) =
         const session = await (mode === 'signup' ? signUp(creds) : signIn(creds));
         saveSession(session.token, session.user);
         setUser(session.user);
-        await onLinked(session.user.profileId);
+        setToken(session.token);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : 'Something went wrong. Try again.' };
       }
     },
-    [onLinked],
+    [],
   );
 
   // Progress stays on the device after sign out; only the session is dropped.
   const signOut = useCallback(() => {
     clearSession();
     setUser(null);
+    setToken('');
   }, []);
 
-  return { user, available: authAvailable, submit, signOut };
+  return { user, token, available: authAvailable, submit, signOut };
 };
 
 export type AuthApi = ReturnType<typeof useAuth>;

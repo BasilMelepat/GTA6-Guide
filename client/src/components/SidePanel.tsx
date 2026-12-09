@@ -5,7 +5,6 @@ import { views, chapterItems, mainMissionIds } from '../data/gta6';
 import { tally, weightedPercent } from '../lib/selectors';
 import { fmtPct } from '../lib/format';
 import { ProgressBar } from './ProgressBar';
-import { SyncCard } from './SyncCard';
 import { AccountCard } from './AccountCard';
 import type { AuthApi } from '../hooks/useAuth';
 
@@ -86,9 +85,7 @@ export const SidePanel = ({ progress, auth, onOpenAuth }: Props) => {
         </ul>
       </div>
 
-      <AccountCard auth={auth} onOpenAuth={onOpenAuth} />
-
-      <SyncCard profileId={progress.profileId} sync={progress.sync} switchProfile={progress.switchProfile} retrySync={progress.retrySync} />
+      <AccountCard auth={auth} sync={progress.sync} onRetry={progress.retrySync} onOpenAuth={onOpenAuth} />
 
       <div className="card">
         <h3>Backup</h3>
