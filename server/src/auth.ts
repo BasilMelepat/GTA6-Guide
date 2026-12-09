@@ -1,29 +1,20 @@
-import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import type { NextFunction, Request, Response } from 'express';
 import { HttpError } from './errors.js';
 import { User, type UserDoc } from './models/User.js';
 
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const KEY_LENGTH = 64;
 const PROFILE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// bcrypt ignores input past 72 bytes; RDR2 truncates the same way.
+const BCRYPT_MAX = 72;
+const BCRYPT_ROUNDS = 12;
+// Syntactically valid hash compared against when the email is unknown, so timing doesn't reveal which emails exist.
+export const DUMMY_HASH = '$2a$12$BIPWdkry5AHOVcjqx4/GNUbipw3.FMTahov29ELSZgnu18DKRYfmt';
 
-const deriveKey = (password: string, salt: Buffer) =>
-  new Promise<Buffer>((resolve, reject) => {
-    scryptCb(password, salt, KEY_LENGTH, (err, key) => (err ? reject(err) : resolve(key)));
-  });
+export const hashPassword = (password: string): Promise<string> => bcrypt.hash(password.slice(0, BCRYPT_MAX), BCRYPT_ROUNDS);
 
-export const hashPassword = async (password: string): Promise<string> => {
-  const salt = randomBytes(16);
-  return `${salt.toString('hex')}:${(await deriveKey(password, salt)).toString('hex')}`;
-};
-
-export const verifyPassword = async (password: string, stored: string): Promise<boolean> => {
-  const [saltHex, keyHex] = stored.split(':');
-  if (!saltHex || !keyHex) return false;
-  const expected = Buffer.from(keyHex, 'hex');
-  const actual = await deriveKey(password, Buffer.from(saltHex, 'hex'));
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
-};
+export const verifyPassword = (password: string, hash: string): Promise<boolean> => bcrypt.compare(password.slice(0, BCRYPT_MAX), hash);
 
 const secret = (): string => {
   const value = process.env.AUTH_SECRET ?? '';
@@ -57,11 +48,11 @@ export const generateProfileId = (): string => {
   return `GTA6-${block()}-${block()}`;
 };
 
-export const toPublicUser = (user: UserDoc) => ({
+export const toPublicUser = (user: UserDoc, profileId: string) => ({
   id: String(user._id),
   email: user.email,
-  name: user.name,
-  profileId: user.profileId,
+  name: user.name || user.email.split('@')[0],
+  profileId,
 });
 
 /** Resolves the bearer token to a user or responds 401. */

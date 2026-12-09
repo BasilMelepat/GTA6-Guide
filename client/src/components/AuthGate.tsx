@@ -44,7 +44,8 @@ export const AuthGate = ({ auth, profileId, onClose }: Props) => {
     const result = await auth.submit(mode, {
       email: email.trim().toLowerCase(),
       password,
-      ...(signup ? { name: name.trim() || undefined, profileId } : {}),
+      profileId,
+      ...(signup ? { name: name.trim() || undefined } : {}),
     });
     setBusy(false);
     if (result.ok) onClose();

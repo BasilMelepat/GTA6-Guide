@@ -107,6 +107,9 @@ export const SidePanel = ({ progress, auth, onOpenAuth }: Props) => {
         </button>
       </div>
 
+      <p className="credit">
+        Designed &amp; cared by <b>Basil Melepat</b>
+      </p>
       <p className="version">
         v{__APP_VERSION__.replace('+', ' · build ')} · Fan-made, not affiliated with Rockstar Games
       </p>

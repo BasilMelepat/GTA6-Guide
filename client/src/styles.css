@@ -331,3 +331,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .acct-text { display: grid; min-width: 0; }
 .acct-text b { overflow-wrap: anywhere; }
 .acct-text span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
+/* ── Credit ── */
+.credit { margin: 8px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+.credit b { font-weight: 700; background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.credit + .version { margin-top: 2px; }
+.sp-credit { position: absolute; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); text-align: center; font: 500 12px/1 Inter, system-ui, sans-serif; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.55); animation: sp-text 0.7s ease 1.4s both; }

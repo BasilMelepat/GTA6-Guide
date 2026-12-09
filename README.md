@@ -1,6 +1,6 @@
 # Leonida Ledger — GTA VI Completion Tracker
 
-v1.0.6 (build 7). This is an installable PWA for tracking GTA VI. It covers:
+v1.0.10 (build 11). This is an installable PWA for tracking GTA VI. It covers:
 
 - Story missions: 91 main missions, interleaved with optional missions and tasks
 - Missables and choices
@@ -69,20 +69,20 @@ The client behaves as follows:
 - On a `409`, the client switches to the server's copy.
 - To share progress, enter the same code on another device (Save tab on mobile, side panel on desktop).
 
-## Accounts
+## Accounts (shared with the RDR2 guide)
 
-- On first launch, after the splash, the app offers Sign in / Sign up. "Skip for now" continues as a guest, and the Account card in the Save panel reopens the form.
-- Accounts need the server (`VITE_API_URL` set) and `AUTH_SECRET` on the server. Passwords are hashed with scrypt. Sessions are signed tokens valid for 30 days.
-- Signing up keeps the device's current sync code, so guest progress carries over. Signing in on another device loads the account's progress (the server copy wins over local progress on that device).
-- Signing out keeps progress on the device.
+- Accounts live in the same MongoDB `users` collection as the RDR2 guide, so one email and password works on both apps. Each app keeps its own session. Signing in on one does not sign you in on the other.
+- Point `MONGODB_URI` at the same database as the RDR2 server (same database name). The GTA VI server declares only `email`, `name` and `passwordHash` and never touches the RDR2 fields (`checked`, `progressUpdatedAt`). It does not create indexes on `users`; the RDR2 server owns them.
+- Passwords are hashed with bcrypt (cost 12, 72-character cap), identical to the RDR2 guide. GTA VI sessions are signed tokens (`AUTH_SECRET`) sent as a Bearer header and valid for 30 days.
+- Each account is linked to a sync code in its own collection, `gta6profiles` (`userId`, `profileId`). The first sign-in on a device keeps that device's code when it is free, so guest progress carries over. An RDR2-only account gets its link the first time it signs in here.
+- Signing in on another device loads the account's progress (the server copy wins over local progress on that device). Signing out keeps progress on the device.
+- Auth routes are rate limited to 20 requests per 15 minutes per client (per serverless instance, as in RDR2).
 
 | Method | Path | Behaviour |
 |---|---|---|
-| POST | `/api/auth/signup` | `{email, password, name?, profileId?}` returns `201 {token, user}`, or `409` if the email exists. |
-| POST | `/api/auth/login` | `{email, password}` returns `{token, user}`, or `401`. |
+| POST | `/api/auth/signup` | `{email, password, name?, profileId?}` returns `201 {token, user}`, or `409` if the email exists (including from RDR2). |
+| POST | `/api/auth/login` | `{email, password, profileId?}` returns `{token, user}`, or `401`. |
 | GET | `/api/auth/me` | Requires `Authorization: Bearer <token>`. Returns `{user}`. |
-
-There is no rate limiting. Add one (for example Vercel Firewall rules) before a public launch.
 
 ## Versioning
 

@@ -12,6 +12,8 @@ const allowedOrigins = (process.env.CLIENT_ORIGIN ?? '')
 export const createApp = () => {
   const app = express();
   app.disable('x-powered-by');
+  // Behind Vercel's proxy; needed for per-client rate limiting.
+  app.set('trust proxy', 1);
   app.use(
     cors({
       origin: (origin, cb) =>

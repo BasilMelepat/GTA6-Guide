@@ -1,7 +1,7 @@
 {
   "name": "gta6-tracker-server",
-  "version": "1.0.8",
-  "build": 9,
+  "version": "1.0.10",
+  "build": 11,
   "private": true,
   "type": "module",
   "engines": {
@@ -13,8 +13,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "express": "^4.21.2",
+    "express-rate-limit": "^7.4.0",
     "mongoose": "^8.9.5"
   },
   "devDependencies": {

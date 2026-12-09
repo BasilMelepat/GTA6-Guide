@@ -1,14 +1,18 @@
 import { Schema, model, models, type HydratedDocument, type InferSchemaType, type Model } from 'mongoose';
 
+/**
+ * Shared with the RDR2 guide: both servers read and write the same `users` collection.
+ * Only the fields the accounts flow needs are declared. Fields owned by the other app
+ * (ticks, progressUpdatedAt) are left untouched. Indexes are managed by the RDR2 server,
+ * so autoIndex is off here to avoid creating conflicting ones.
+ */
 const userSchema = new Schema(
   {
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
-    name: { type: String, required: true, trim: true, maxlength: 60 },
-    passwordHash: { type: String, required: true },
-    /** Sync code whose progress document belongs to this account. */
-    profileId: { type: String, required: true, unique: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    name: { type: String, trim: true, maxlength: 60 },
+    passwordHash: { type: String, required: true, select: false },
   },
-  { timestamps: true },
+  { timestamps: true, collection: 'users', autoIndex: false },
 );
 
 export type UserRecord = InferSchemaType<typeof userSchema>;

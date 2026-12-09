@@ -71,6 +71,7 @@ export const Splash = ({ onDone }: { onDone?: () => void }) => {
       <div className="sp-bar">
         <i />
       </div>
+      <small className="sp-credit">Designed &amp; cared by Basil Melepat</small>
     </div>
   );
 };
