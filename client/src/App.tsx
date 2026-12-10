@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { rollGreeting, type Greeting } from './data/greetings';
 import type { Chapter, Item, ProgressState, Section, ViewId } from './types';
 import { allChapters, chapterItems, storyChapters, trackedItems, views } from './data/gta6';
@@ -112,6 +112,12 @@ export const App = () => {
     markGateSeen();
     setGateOpen(false);
   };
+  // Holds entrance animations back until the splash has lifted; later mounts animate immediately.
+  const [booting, setBooting] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setBooting(false), 2600);
+    return () => clearTimeout(t);
+  }, []);
   const { ui, patch, toggleCollapsed, setChapter, activeChapterId } = useUiState();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -156,7 +162,7 @@ export const App = () => {
   );
 
   return (
-    <div className="app">
+    <div className={`app${booting ? ' is-booting' : ''}`}>
       <header className="top">
         <div className="top-inner">
           <div className="greet">

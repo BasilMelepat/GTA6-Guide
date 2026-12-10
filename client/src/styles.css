@@ -210,6 +210,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 /* ── Panel / cards ── */
 .panel { display: grid; gap: 12px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.card-sec + .card-sec { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .card-head h3 { margin: 0; }
@@ -265,6 +266,29 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   .chapter-head h2 { font-size: 20px; }
   .stepper { width: 100%; justify-content: flex-end; }
 }
+/* Entrance animations: opacity + small translate only, no fill after the end, and nothing on the blurred
+   header/nav (animating backdrop-filter layers is what makes mobile browsers stutter). the entrance starts when the splash lifts. */
+.app { --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1); }
+@keyframes enter-up { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes enter-pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+.search, .tabs, .chapter-head, .results-sub, .hero, .locked-card, .section, .card, .sibling, .credit, .imgcredit, .version {
+  animation: enter-up 0.32s var(--ease-out) var(--d, 0s) backwards;
+}
+/* Nothing animates behind the splash; the entrance starts the moment it lifts. */
+.app.is-booting :is(.search, .tabs, .chapter-head, .results-sub, .hero, .locked-card, .section, .card, .sibling, .credit, .imgcredit, .version) { animation: none; opacity: 0; }
+.locked-card { animation-name: enter-pop; }
+.search { --d: 0.02s; }
+.tabs { --d: 0.05s; }
+.chapter-head, .hero { --d: 0.06s; }
+.section, .card { --d: 0.08s; }
+:is(.section, .card) + :is(.section, .card) { --d: 0.12s; }
+:is(.section, .card) + :is(.section, .card) + :is(.section, .card) { --d: 0.16s; }
+:is(.section, .card) + :is(.section, .card) + :is(.section, .card) + :is(.section, .card) { --d: 0.2s; }
+:is(.section, .card) + :is(.section, .card) + :is(.section, .card) + :is(.section, .card) + :is(.section, .card) { animation: none; }
+.sibling { --d: 0.22s; }
+.credit { --d: 0.26s; }
+.imgcredit { --d: 0.28s; }
+.version { --d: 0.3s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
@@ -328,7 +352,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .acct-text span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 
 /* ── Credit ── */
+.sibling { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; transition: border-color 0.2s; }
+.sibling:hover, .sibling:focus-visible { border-color: var(--pink); }
+.sibling img { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+.sibling span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.sibling small { color: var(--muted); font-size: 13px; }
+.sibling svg { color: var(--pink); flex: none; }
+.imgcredit { margin: 6px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+.imgcredit a { color: var(--pink); text-underline-offset: 2px; }
 .credit { margin: 8px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
 .credit b { font-weight: 700; background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.credit + .version { margin-top: 2px; }
-.sp-credit { position: absolute; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); text-align: center; font: 500 12px/1 Inter, system-ui, sans-serif; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.55); animation: sp-text 0.7s ease 1.4s both; }
+.sp-version { position: absolute; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); text-align: center; font: 500 11px/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.4); animation: sp-text 0.7s ease 1.4s both; }

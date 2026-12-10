@@ -37,7 +37,7 @@ export const AccountCard = ({ auth, sync, onRetry, onOpenAuth }: Props) => {
   };
 
   return (
-    <div className="card">
+    <section className="card-sec">
       <h3>Account</h3>
       {auth.user ? (
         <>
@@ -75,6 +75,6 @@ export const AccountCard = ({ auth, sync, onRetry, onOpenAuth }: Props) => {
           </button>
         </>
       )}
-    </div>
+    </section>
   );
 };

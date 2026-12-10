@@ -85,31 +85,49 @@ export const SidePanel = ({ progress, auth, onOpenAuth }: Props) => {
         </ul>
       </div>
 
-      <AccountCard auth={auth} sync={progress.sync} onRetry={progress.retrySync} onOpenAuth={onOpenAuth} />
-
       <div className="card">
-        <h3>Backup</h3>
-        <div className="btn-row">
-          <button type="button" className="pill" onClick={() => downloadJson(`leonida-ledger-${new Date().toISOString().slice(0, 10)}.json`, state)}>
-            Export
+        <AccountCard auth={auth} sync={progress.sync} onRetry={progress.retrySync} onOpenAuth={onOpenAuth} />
+
+        <section className="card-sec">
+          <h3>Backup</h3>
+          <div className="btn-row">
+            <button type="button" className="pill" onClick={() => downloadJson(`leonida-ledger-${new Date().toISOString().slice(0, 10)}.json`, state)}>
+              Export
+            </button>
+            <button type="button" className="pill" onClick={() => fileRef.current?.click()}>
+              Import
+            </button>
+            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onImport} />
+          </div>
+          {backupMsg && <p className={`msg msg-${backupMsg.tone}`}>{backupMsg.text}</p>}
+          <button type="button" className={`pill danger${armed ? ' is-armed' : ''}`} onClick={onReset}>
+            {armed ? 'Tap again to erase everything' : 'Reset all progress'}
           </button>
-          <button type="button" className="pill" onClick={() => fileRef.current?.click()}>
-            Import
-          </button>
-          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onImport} />
-        </div>
-        {backupMsg && <p className={`msg msg-${backupMsg.tone}`}>{backupMsg.text}</p>}
-        <button type="button" className={`pill danger${armed ? ' is-armed' : ''}`} onClick={onReset}>
-          {armed ? 'Tap again to erase everything' : 'Reset all progress'}
-        </button>
+        </section>
       </div>
+
+      <a className="sibling" href="https://rdr2-fullguide.vercel.app/" target="_blank" rel="noopener noreferrer">
+        <img src="/icons/rdr2.png" alt="" width="44" height="44" draggable={false} />
+        <span>
+          <b>Try the RDR2 guide</b>
+          <small>Same sign-in works there.</small>
+        </span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+          <path d="M5 5v14h14v-7h-2v5H7V7h5V5H5zm9 0v2h1.59l-6.3 6.29 1.42 1.42L17 8.41V10h2V5h-5z" />
+        </svg>
+      </a>
 
       <p className="credit">
         Designed &amp; cared by <b>Basil Melepat</b>
       </p>
-      <p className="version">
-        v{__APP_VERSION__.replace('+', ' · build ')} · Fan-made, not affiliated with Rockstar Games
+      <p className="imgcredit">
+        Fan-made, not affiliated with Rockstar Games. Character portraits from{' '}
+        <a href="https://www.gtabase.com/gta-6/characters/" target="_blank" rel="noopener noreferrer">
+          GTABase
+        </a>
+        .
       </p>
+      <p className="version">v{__APP_VERSION__.replace('+', ' · build ')}</p>
     </div>
   );
 };

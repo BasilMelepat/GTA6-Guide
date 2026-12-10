@@ -1,8 +1,8 @@
 {
   "name": "gta6-tracker-client",
   "private": true,
-  "version": "1.0.14",
-  "build": 15,
+  "version": "1.0.24",
+  "build": 25,
   "type": "module",
   "scripts": {
     "dev": "vite",
