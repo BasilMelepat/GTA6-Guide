@@ -2,14 +2,12 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { Progress } from '../models/Progress.js';
 import type { UserDoc } from '../models/User.js';
 import { requireUser } from '../auth.js';
-import { profileIdFor } from '../profiles.js';
 import { parseProgress } from '../validation.js';
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
 
 const toPayload = (doc: InstanceType<typeof Progress>) => ({
-  profileId: doc.profileId,
   checked: doc.checked,
   counts: Object.fromEntries(doc.counts ?? new Map()),
   choices: Object.fromEntries(doc.choices ?? new Map()),
@@ -24,8 +22,8 @@ progressRouter.use(requireUser);
 progressRouter.get(
   '/me',
   wrap(async (_req, res) => {
-    const profileId = await profileIdFor(res.locals.user as UserDoc);
-    const doc = await Progress.findOne({ profileId });
+    const userId = (res.locals.user as UserDoc)._id;
+    const doc = await Progress.findOne({ userId });
     if (!doc) {
       res.status(404).json({ error: 'No progress saved yet' });
       return;
@@ -44,16 +42,16 @@ progressRouter.put(
       return;
     }
     const { checked, counts, choices, updatedAt } = parsed.value;
-    const profileId = await profileIdFor(res.locals.user as UserDoc);
+    const userId = (res.locals.user as UserDoc)._id;
 
-    const existing = await Progress.findOne({ profileId });
+    const existing = await Progress.findOne({ userId });
     if (existing && existing.clientUpdatedAt > updatedAt) {
       res.status(409).json({ error: 'Server copy is newer', progress: toPayload(existing) });
       return;
     }
 
     const doc = await Progress.findOneAndUpdate(
-      { profileId },
+      { userId },
       { $set: { checked, counts, choices, clientUpdatedAt: updatedAt } },
       { new: true, upsert: true, runValidators: true },
     );

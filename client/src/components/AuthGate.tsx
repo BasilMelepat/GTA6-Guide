@@ -5,7 +5,6 @@ import { EMAIL_RE, MIN_PASSWORD } from '../lib/auth';
 interface Props {
   auth: AuthApi;
   /** Sync code of this device, offered to a new account so guest progress carries over. */
-  profileId?: string;
   onClose: () => void;
 }
 
@@ -16,7 +15,7 @@ const validate = (mode: AuthMode, email: string, password: string): string | nul
   return null;
 };
 
-export const AuthGate = ({ auth, profileId, onClose }: Props) => {
+export const AuthGate = ({ auth, onClose }: Props) => {
   const [mode, setMode] = useState<AuthMode>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -44,7 +43,6 @@ export const AuthGate = ({ auth, profileId, onClose }: Props) => {
     const result = await auth.submit(mode, {
       email: email.trim().toLowerCase(),
       password,
-      profileId,
       ...(signup ? { name: name.trim() || undefined } : {}),
     });
     setBusy(false);

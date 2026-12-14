@@ -1,11 +1,10 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import type { NextFunction, Request, Response } from 'express';
 import { HttpError } from './errors.js';
 import { User, type UserDoc } from './models/User.js';
 
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const PROFILE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // bcrypt ignores input past 72 bytes; RDR2 truncates the same way.
 const BCRYPT_MAX = 72;
 const BCRYPT_ROUNDS = 12;
@@ -43,16 +42,10 @@ const readToken = (token: string): string | null => {
   }
 };
 
-export const generateProfileId = (): string => {
-  const block = () => Array.from(randomBytes(4), (b) => PROFILE_ALPHABET[b % PROFILE_ALPHABET.length]).join('');
-  return `GTA6-${block()}-${block()}`;
-};
-
-export const toPublicUser = (user: UserDoc, profileId: string) => ({
+export const toPublicUser = (user: UserDoc) => ({
   id: String(user._id),
   email: user.email,
   name: user.name || user.email.split('@')[0],
-  profileId,
 });
 
 /** Resolves the bearer token to a user or responds 401. */

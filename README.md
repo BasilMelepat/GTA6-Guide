@@ -1,6 +1,6 @@
 # Leonida Ledger — GTA VI Completion Tracker
 
-v1.0.24 (build 25). This is an installable PWA for tracking GTA VI. It covers:
+v1.0.25 (build 26). This is an installable PWA for tracking GTA VI. It covers:
 
 - Story missions: 91 main missions, interleaved with optional missions and tasks
 - Missables and choices
@@ -57,7 +57,7 @@ The service worker only registers in production builds. Use `npm run build && np
 
 | Method | Path | Behaviour |
 |---|---|---|
-| GET | `/api/progress/me` | Bearer token required. Returns `200 {profileId, checked[], counts{}, choices{}, updatedAt}` for the signed-in account, or `404` if nothing is saved yet. |
+| GET | `/api/progress/me` | Bearer token required. Returns `200 {checked[], counts{}, choices{}, updatedAt}` for the signed-in account, or `404` if nothing is saved yet. |
 | PUT | `/api/progress/me` | Bearer token required. Upserts the account's progress. Returns `409 {error, progress}` if the stored `updatedAt` is newer. |
 
 Sync is last-write-wins, based on the client timestamp.
@@ -74,14 +74,14 @@ The client behaves as follows:
 - Accounts live in the same MongoDB `users` collection as the RDR2 guide, so one email and password works on both apps. Each app keeps its own session. Signing in on one does not sign you in on the other.
 - Point `MONGODB_URI` at the same database as the RDR2 server (same database name). The GTA VI server declares only `email`, `name` and `passwordHash` and never touches the RDR2 fields (`checked`, `progressUpdatedAt`). It does not create indexes on `users`; the RDR2 server owns them.
 - Passwords are hashed with bcrypt (cost 12, 72-character cap), identical to the RDR2 guide. GTA VI sessions are signed tokens (`AUTH_SECRET`) sent as a Bearer header and valid for 30 days.
-- Each account is linked to a storage key in its own collection, `gta6profiles` (`userId`, `profileId`); progress documents in `progresses` are stored under that key. Users never see or enter it. The first sign-in on a device adopts that device's pre-account key when it is free, so progress saved earlier carries over. An RDR2-only account gets its link the first time it signs in here.
+- Collections in the shared database: `users` (one profile per person, shared by every guide), `gta6-progress` (one document per `userId`), alongside `rdr2-progress` and `bond-progress` owned by those guides. This app reads and writes only `users` and `gta6-progress`.
 - Signing in on another device loads the account's progress (the server copy wins over local progress on that device). Signing out keeps progress on the device.
 - Auth routes are rate limited to 20 requests per 15 minutes per client (per serverless instance, as in RDR2).
 
 | Method | Path | Behaviour |
 |---|---|---|
-| POST | `/api/auth/signup` | `{email, password, name?, profileId?}` returns `201 {token, user}`, or `409` if the email exists (including from RDR2). |
-| POST | `/api/auth/login` | `{email, password, profileId?}` returns `{token, user}`, or `401`. |
+| POST | `/api/auth/signup` | `{email, password, name?}` returns `201 {token, user}`, or `409` if the email exists (including from RDR2). |
+| POST | `/api/auth/login` | `{email, password}` returns `{token, user}`, or `401`. |
 | GET | `/api/auth/me` | Requires `Authorization: Bearer <token>`. Returns `{user}`. |
 
 ## Versioning

@@ -1,7 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import rateLimit from 'express-rate-limit';
 import { User, type UserDoc } from '../models/User.js';
-import { profileIdFor } from '../profiles.js';
 import { DUMMY_HASH, hashPassword, requireUser, signToken, toPublicUser, verifyPassword } from '../auth.js';
 import { parseCredentials } from '../validation.js';
 
@@ -18,10 +17,7 @@ const authLimiter = rateLimit({
   message: { error: 'Too many attempts. Try again in a few minutes.' },
 });
 
-const sessionFor = async (user: UserDoc, requested?: string) => ({
-  token: signToken(String(user._id)),
-  user: toPublicUser(user, await profileIdFor(user, requested)),
-});
+const sessionFor = (user: UserDoc) => ({ token: signToken(String(user._id)), user: toPublicUser(user) });
 
 export const authRouter = Router();
 
@@ -34,7 +30,7 @@ authRouter.post(
       res.status(400).json({ error: parsed.error });
       return;
     }
-    const { email, password, name, profileId } = parsed.value;
+    const { email, password, name } = parsed.value;
 
     // Accounts are shared with the RDR2 guide, so an existing email means "sign in instead".
     if (await User.exists({ email })) {
@@ -43,7 +39,7 @@ authRouter.post(
     }
     try {
       const user = await User.create({ email, name: name ?? '', passwordHash: await hashPassword(password) });
-      res.status(201).json(await sessionFor(user, profileId));
+      res.status(201).json(sessionFor(user));
     } catch (err) {
       if (!isDuplicateKey(err)) throw err;
       res.status(409).json({ error: 'That email is already registered. Try signing in.' });
@@ -60,14 +56,14 @@ authRouter.post(
       res.status(400).json({ error: parsed.error });
       return;
     }
-    const { email, password, profileId } = parsed.value;
+    const { email, password } = parsed.value;
     const user = await User.findOne({ email }).select('+passwordHash');
     const ok = await verifyPassword(password, user ? user.passwordHash : DUMMY_HASH);
     if (!user || !ok) {
       res.status(401).json({ error: 'Email or password is wrong.' });
       return;
     }
-    res.json(await sessionFor(user, profileId));
+    res.json(sessionFor(user));
   }),
 );
 
@@ -75,7 +71,6 @@ authRouter.get(
   '/me',
   requireUser,
   wrap(async (_req, res) => {
-    const user = res.locals.user as UserDoc;
-    res.json({ user: toPublicUser(user, await profileIdFor(user)) });
+    res.json({ user: toPublicUser(res.locals.user as UserDoc) });
   }),
 );

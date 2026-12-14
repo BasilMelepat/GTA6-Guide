@@ -14,7 +14,6 @@ import { Splash } from './components/Splash';
 import { AuthGate } from './components/AuthGate';
 import { useAuth } from './hooks/useAuth';
 import { authAvailable, hasSeenGate, markGateSeen } from './lib/auth';
-import { legacyProfileId } from './lib/profile';
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -273,7 +272,7 @@ export const App = () => {
       </div>
 
       <BottomNav screen={ui.screen} onSelect={selectScreen} />
-      {gateOpen && <AuthGate auth={auth} profileId={legacyProfileId()} onClose={closeGate} />}
+      {gateOpen && <AuthGate auth={auth} onClose={closeGate} />}
       <Splash />
     </div>
   );

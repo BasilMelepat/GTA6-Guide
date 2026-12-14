@@ -1,4 +1,3 @@
-export const PROFILE_ID_RE = /^GTA6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 const ITEM_ID_RE = /^[a-z0-9-]{1,80}$/;
 const MAX_KEYS = 2000;
 
@@ -51,21 +50,19 @@ export interface Credentials {
   email: string;
   password: string;
   name?: string;
-  profileId?: string;
 }
 
 export const parseCredentials = (body: unknown, mode: 'login' | 'signup'): Result<Credentials> => {
   if (!isRecord(body)) return { ok: false, error: 'Body must be a JSON object' };
-  const { email, password, name, profileId } = body;
+  const { email, password, name } = body;
   if (typeof email !== 'string' || email.length > 254 || !EMAIL_RE.test(email.trim())) return { ok: false, error: 'Enter a valid email address' };
   if (typeof password !== 'string' || password.length > 128) return { ok: false, error: 'Enter your password' };
   if (mode === 'signup' && password.length < 8) return { ok: false, error: 'Password must be at least 8 characters' };
   // Same cap as the RDR2 guide: bcrypt only reads the first 72 bytes.
   if (mode === 'signup' && password.length > 72) return { ok: false, error: 'Password must be 72 characters or fewer' };
   if (name !== undefined && (typeof name !== 'string' || name.trim().length > 60)) return { ok: false, error: 'Name must be 60 characters or fewer' };
-  if (profileId !== undefined && typeof profileId !== 'string') return { ok: false, error: 'profileId must be a string' };
   return {
     ok: true,
-    value: { email: email.trim().toLowerCase(), password, name: typeof name === 'string' ? name.trim() : undefined, profileId },
+    value: { email: email.trim().toLowerCase(), password, name: typeof name === 'string' ? name.trim() : undefined },
   };
 };

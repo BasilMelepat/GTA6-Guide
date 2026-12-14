@@ -15,7 +15,7 @@ export const MIN_PASSWORD = 8;
 
 const isString = (v: unknown): v is string => typeof v === 'string';
 const isUser = (v: unknown): v is AuthUser =>
-  isRecord(v) && isString(v.id) && isString(v.email) && isString(v.name) && isString(v.profileId);
+  isRecord(v) && isString(v.id) && isString(v.email) && isString(v.name);
 
 export const storedToken = () => readJson(TOKEN_KEY, '', isString);
 export const storedUser = () => readJson<AuthUser | null>(USER_KEY, null, (v): v is AuthUser | null => v === null || isUser(v));
@@ -39,7 +39,6 @@ export interface Credentials {
   email: string;
   password: string;
   name?: string;
-  profileId?: string;
 }
 
 const parseSession = (body: unknown): Session => {
@@ -47,9 +46,9 @@ const parseSession = (body: unknown): Session => {
   return { token: body.token, user: body.user };
 };
 
-const mockSession = ({ email, name, profileId }: Credentials): Session => ({
+const mockSession = ({ email, name }: Credentials): Session => ({
   token: 'mock',
-  user: { id: 'mock', email, name: name?.trim() || email.split('@')[0], profileId: profileId ?? 'GTA6-MOCK-2345' },
+  user: { id: 'mock', email, name: name?.trim() || email.split('@')[0] },
 });
 
 const post = (path: string, payload: Credentials) => request(path, { method: 'POST', body: JSON.stringify(payload) });
