@@ -1,7 +1,7 @@
 {
   "name": "gta6-tracker-server",
-  "version": "1.0.25",
-  "build": 26,
+  "version": "1.0.31",
+  "build": 32,
   "private": true,
   "type": "module",
   "engines": {

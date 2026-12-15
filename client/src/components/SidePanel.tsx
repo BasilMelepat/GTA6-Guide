@@ -24,6 +24,21 @@ interface Props {
   onOpenAuth: () => void;
 }
 
+const GUIDES = [
+  {
+    href: 'https://rdr2-fullguide.vercel.app/',
+    title: 'Try the RDR2 guide',
+    note: 'Red Dead Redemption 2 completion tracker',
+    icon: <img src="/icons/rdr2.png" alt="" width="44" height="44" draggable={false} />,
+  },
+  {
+    href: 'https://bond-fullguide.vercel.app/',
+    title: 'Try the Bond guide',
+    note: 'Bond Ledger completion tracker',
+    icon: <img src="/icons/bond.svg" alt="" width="44" height="44" draggable={false} />,
+  },
+];
+
 export const SidePanel = ({ progress, auth, onOpenAuth }: Props) => {
   const { state } = progress;
   const [armed, setArmed] = useState(false);
@@ -106,20 +121,23 @@ export const SidePanel = ({ progress, auth, onOpenAuth }: Props) => {
         </section>
       </div>
 
-      <a className="sibling" href="https://rdr2-fullguide.vercel.app/" target="_blank" rel="noopener noreferrer">
-        <img src="/icons/rdr2.png" alt="" width="44" height="44" draggable={false} />
-        <span>
-          <b>Try the RDR2 guide</b>
-          <small>Same sign-in works there.</small>
-        </span>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-          <path d="M5 5v14h14v-7h-2v5H7V7h5V5H5zm9 0v2h1.59l-6.3 6.29 1.42 1.42L17 8.41V10h2V5h-5z" />
-        </svg>
-      </a>
+      <div className="guides">
+        <p className="guides-label">More guides</p>
+        {GUIDES.map((g) => (
+          <a key={g.href} className="sibling" href={g.href} target="_blank" rel="noopener noreferrer">
+            {g.icon}
+            <span>
+              <b>{g.title}</b>
+              <small>{g.note}</small>
+            </span>
+            <svg className="ext" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+              <path d="M5 5v14h14v-7h-2v5H7V7h5V5H5zm9 0v2h1.59l-6.3 6.29 1.42 1.42L17 8.41V10h2V5h-5z" />
+            </svg>
+          </a>
+        ))}
+        <p className="guides-note">Use the same login (email and password) on every guide. One account covers them all.</p>
+      </div>
 
-      <p className="credit">
-        Designed &amp; cared by <b>Basil Melepat</b>
-      </p>
       <p className="imgcredit">
         Fan-made, not affiliated with Rockstar Games. Character portraits from{' '}
         <a href="https://www.gtabase.com/gta-6/characters/" target="_blank" rel="noopener noreferrer">

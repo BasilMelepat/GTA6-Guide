@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { rollGreeting, type Greeting } from './data/greetings';
 import type { Chapter, Item, ProgressState, Section, ViewId } from './types';
 import { allChapters, chapterItems, storyChapters, trackedItems, views } from './data/gta6';
@@ -13,6 +13,8 @@ import { BottomNav } from './components/BottomNav';
 import { Splash } from './components/Splash';
 import { AuthGate } from './components/AuthGate';
 import { useAuth } from './hooks/useAuth';
+import { FilterSheet } from './components/FilterSheet';
+import { useSwipe } from './hooks/useSwipe';
 import { authAvailable, hasSeenGate, markGateSeen } from './lib/auth';
 
 const FILTERS: { id: Filter; label: string }[] = [
@@ -77,8 +79,19 @@ const LockIcon = () => (
   </svg>
 );
 
-const ChapterTabs = ({ chapters, viewId, activeId, state, locks, onSelect }: TabsProps) => (
-  <div className="tabs" role="tablist" aria-label="Chapters">
+const ChapterTabs = ({ chapters, viewId, activeId, state, locks, onSelect }: TabsProps) => {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Keep the active tab centered, including after a swipe changes the chapter.
+  useEffect(() => {
+    const list = listRef.current;
+    const tab = list?.querySelector<HTMLElement>('.tab.is-active');
+    if (!list || !tab) return;
+    list.scrollTo({ left: tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+  }, [activeId]);
+
+  return (
+  <div ref={listRef} className="tabs" role="tablist" aria-label="Chapters">
     {chapters.map((c) => {
       const pct = chapterPct(c, viewId, state);
       const locked = locks.has(c.id);
@@ -100,7 +113,8 @@ const ChapterTabs = ({ chapters, viewId, activeId, state, locks, onSelect }: Tab
       );
     })}
   </div>
-);
+  );
+};
 
 export const App = () => {
   const auth = useAuth();
@@ -134,7 +148,35 @@ export const App = () => {
   const chapterTally = tally(chapterItems(chapter), state);
   const chapterPctValue = chapterPct(chapter, viewId, state);
   const showFilters = viewId === 'story' || viewId === 'side';
+  const [filterOpen, setFilterOpen] = useState(false);
+  const closeFilter = useCallback(() => setFilterOpen(false), []);
+  const activeFilters = (showFilters && ui.filter !== 'all' ? 1 : 0) + (ui.hideDone ? 1 : 0) + (viewId === 'story' && ui.showSpoilers ? 1 : 0);
   const lock = locks.get(chapter.id);
+  const canFilter = !lock && !(ui.screen === 'save' && !results);
+
+  // Chapter navigation (tabs and swipe) remembers its direction so the content can slide in from that side.
+  const [slide, setSlide] = useState<{ viewId: ViewId; chapterId: string; dir: 'next' | 'prev' } | null>(null);
+  const chapterIndex = view.chapters.findIndex((c) => c.id === chapter.id);
+  const goToChapter = useCallback(
+    (id: string) => {
+      const to = view.chapters.findIndex((c) => c.id === id);
+      if (to < 0 || to === chapterIndex) return;
+      setSlide({ viewId, chapterId: id, dir: to > chapterIndex ? 'next' : 'prev' });
+      setChapter(viewId, id);
+    },
+    [view, viewId, chapterIndex, setChapter],
+  );
+  const stepChapter = (delta: number) => {
+    const target = view.chapters[chapterIndex + delta];
+    if (target) goToChapter(target.id);
+  };
+  const mainRef = useRef<HTMLElement>(null);
+  useSwipe(mainRef, {
+    enabled: ui.screen !== 'save' && !results && !filterOpen && !gateOpen,
+    onSwipeLeft: () => stepChapter(1),
+    onSwipeRight: () => stepChapter(-1),
+  });
+  const slideDir = !results && slide?.viewId === viewId && slide.chapterId === chapter.id ? slide.dir : undefined;
   const actions = { toggleCheck: progress.toggleCheck, setCount: progress.setCount, setChoice: progress.setChoice };
 
   const visibleItems = (items: Item[]) =>
@@ -185,14 +227,14 @@ export const App = () => {
       </header>
 
       <div className="layout">
-        <main className="main">
+        <main className="main" ref={mainRef} data-slide={slideDir}>
           {ui.screen === 'save' && !results ? (
             <SidePanel progress={progress} auth={auth} onOpenAuth={() => setGateOpen(true)} />
           ) : (
             <>
               {!results && (
                 <>
-                <ChapterTabs chapters={view.chapters} viewId={viewId} activeId={chapter.id} state={state} locks={locks} onSelect={(id) => setChapter(viewId, id)} />
+                <ChapterTabs chapters={view.chapters} viewId={viewId} activeId={chapter.id} state={state} locks={locks} onSelect={goToChapter} />
 
                 <div className="chapter-head">
                   <div>
@@ -205,38 +247,38 @@ export const App = () => {
                   </div>
                 </div>
 
-                {!lock && (
-                <div className="chips" role="toolbar" aria-label="Filters">
-                  {showFilters &&
-                    FILTERS.map((f) => (
-                      <button key={f.id} type="button" className={`chip${ui.filter === f.id ? ' is-on' : ''}`} aria-pressed={ui.filter === f.id} onClick={() => patch({ filter: f.id })}>
-                        {f.label}
-                      </button>
-                    ))}
-                  <button type="button" className={`chip toggle${ui.hideDone ? ' is-on' : ''}`} aria-pressed={ui.hideDone} onClick={() => patch({ hideDone: !ui.hideDone })}>
-                    Hide done
-                  </button>
-                  {viewId === 'story' && (
-                    <button type="button" className={`chip toggle${ui.showSpoilers ? ' is-on' : ''}`} aria-pressed={ui.showSpoilers} onClick={() => patch({ showSpoilers: !ui.showSpoilers })}>
-                      Show spoilers
-                    </button>
-                  )}
-                </div>
-                )}
                 </>
               )}
 
+              <div className="search-row">
               <div className="search">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="11" cy="11" r="7" />
                   <path d="M20 20l-4-4" />
                 </svg>
-                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search missions, collectibles, notes…" aria-label="Search" />
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the ledger…" aria-label="Search" />
                 {query && (
                   <button type="button" className="clear" aria-label="Clear search" onClick={() => setQuery('')}>
                     ×
                   </button>
                 )}
+              </div>
+              {canFilter && (
+                <button
+                  type="button"
+                  className={`filter-btn${activeFilters > 0 ? ' is-active' : ''}`}
+                  aria-label={activeFilters > 0 ? `Filter, ${activeFilters} active` : 'Filter'}
+                  aria-haspopup="dialog"
+                  onClick={() => setFilterOpen(true)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                    <circle cx="16" cy="7" r="2" />
+                    <circle cx="8" cy="17" r="2" />
+                  </svg>
+                  {activeFilters > 0 && <b aria-hidden="true">{activeFilters}</b>}
+                </button>
+              )}
               </div>
 
               {results ? (
@@ -272,6 +314,15 @@ export const App = () => {
       </div>
 
       <BottomNav screen={ui.screen} onSelect={selectScreen} />
+      <FilterSheet
+        open={filterOpen}
+        onClose={closeFilter}
+        options={showFilters ? FILTERS : null}
+        filter={ui.filter}
+        hideDone={ui.hideDone}
+        showSpoilers={viewId === 'story' ? ui.showSpoilers : null}
+        onChange={patch}
+      />
       {gateOpen && <AuthGate auth={auth} onClose={closeGate} />}
       <Splash />
     </div>
