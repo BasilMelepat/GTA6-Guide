@@ -32,8 +32,18 @@ const matchesFilter = (item: Item, filter: Filter) => {
   return (item.flags?.length ?? 0) > 0;
 };
 
-const matchesQuery = (item: Item, q: string) =>
-  [item.name, item.note, ...(item.kind === 'check' ? (item.choices ?? []) : [])].some((s) => s?.toLowerCase().includes(q));
+const haystacks = new WeakMap<Item, string>();
+/** Lower-cased searchable text, built once per item instead of on every keystroke. */
+const haystack = (item: Item) => {
+  let text = haystacks.get(item);
+  if (text === undefined) {
+    text = [item.name, item.note, ...(item.kind === 'check' ? (item.choices ?? []) : [])].filter(Boolean).join('\u0000').toLowerCase();
+    haystacks.set(item, text);
+  }
+  return text;
+};
+
+const matchesQuery = (item: Item, q: string) => haystack(item).includes(q);
 
 interface SearchGroup {
   key: string;
@@ -42,7 +52,7 @@ interface SearchGroup {
   items: Item[];
 }
 
-/** Global search over Story/Side/Collect; each item listed once at its first occurrence. */
+/** Global search over Story/Side/Progress; each item listed once at its first occurrence. */
 const searchAll = (q: string, locks: Map<string, ChapterLock>): SearchGroup[] => {
   const hidden = new Set(storyChapters.filter((c) => locks.has(c.id)).flatMap((c) => chapterItems(c).map((i) => i.id)));
   const seen = new Set<string>(hidden);
@@ -188,13 +198,14 @@ export const App = () => {
     window.scrollTo({ top: 0 });
   };
 
-  const renderSection = (section: Section, key: string, items: Item[], heading?: string) => (
+  const renderSection = (section: Section, key: string, items: Item[], heading?: string, collapsible = true) => (
     <SectionBlock
       key={key}
       section={section}
       visible={items}
       heading={heading}
       collapsed={Boolean(ui.collapsed[key])}
+      collapsible={collapsible}
       onToggleCollapsed={() => toggleCollapsed(key)}
       state={state}
       showSpoilers={ui.showSpoilers}
@@ -302,7 +313,7 @@ export const App = () => {
                   </button>
                 </div>
               ) : (
-                chapter.sections.map((s) => renderSection(s, `${chapter.id}:${s.id}`, visibleItems(s.items)))
+                chapter.sections.map((s) => renderSection(s, `${chapter.id}:${s.id}`, visibleItems(s.items), undefined, chapter.sections.length > 1))
               )}
             </>
           )}

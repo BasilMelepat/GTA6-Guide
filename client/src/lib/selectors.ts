@@ -29,11 +29,35 @@ export interface Tally {
   pct: number;
 }
 
+const uniqueCache = new WeakMap<Item[], Item[]>();
+/** De-duplicated by id; cached per input array (sections and chapters pass the same arrays every render). */
+const uniqueItems = (items: Item[]): Item[] => {
+  let unique = uniqueCache.get(items);
+  if (!unique) {
+    unique = [...new Map(items.map((i) => [i.id, i])).values()];
+    uniqueCache.set(items, unique);
+  }
+  return unique;
+};
+
+/** One pass: completion count and fractional progress share a single value lookup per item. */
 export const tally = (items: Item[], s: ProgressState): Tally => {
-  const unique = [...new Map(items.map((i) => [i.id, i])).values()];
+  const unique = uniqueItems(items);
+  let done = 0;
+  let partial = 0;
+  for (const item of unique) {
+    if (item.kind === 'check') {
+      if (s.checked[item.id] === true) {
+        done++;
+        partial++;
+      }
+      continue;
+    }
+    const value = countValue(item, s);
+    if (value >= item.target) done++;
+    if (item.target > 0) partial += Math.min(value / item.target, 1);
+  }
   const total = unique.length;
-  const done = unique.filter((i) => isDone(i, s)).length;
-  const partial = unique.reduce((sum, i) => sum + ratio(i, s), 0);
   return { done, total, pct: total ? (partial / total) * 100 : 0 };
 };
 
@@ -48,8 +72,15 @@ export const weightedPercent = (items: Item[], s: ProgressState): number => {
 };
 
 /** Main missions gate the next chapter; optional missions and tasks never do. */
-export const requiredIds = (chapter: Chapter): string[] =>
-  chapterItems(chapter).filter((i) => i.kind === 'check' && i.type === 'main').map((i) => i.id);
+const requiredCache = new WeakMap<Chapter, string[]>();
+export const requiredIds = (chapter: Chapter): string[] => {
+  let ids = requiredCache.get(chapter);
+  if (!ids) {
+    ids = chapterItems(chapter).filter((i) => i.kind === 'check' && i.type === 'main').map((i) => i.id);
+    requiredCache.set(chapter, ids);
+  }
+  return ids;
+};
 
 export const overrideKey = (chapter: Chapter) => `ov-${chapter.id}`;
 
@@ -65,11 +96,19 @@ const remainingRequired = (chapter: Chapter, s: ProgressState) => requiredIds(ch
 export const chapterLocks = (s: ProgressState): Map<string, ChapterLock> => {
   const locks = new Map<string, ChapterLock>();
   let blocker: Chapter | null = null;
+  let blockerRemaining = 0;
   storyChapters.forEach((chapter, index) => {
-    if (blocker) locks.set(chapter.id, { blocker, remaining: remainingRequired(blocker, s) });
+    if (blocker) {
+      locks.set(chapter.id, { blocker, remaining: blockerRemaining });
+      return; // once blocked, every later chapter is locked by the same blocker
+    }
+    const remaining = remainingRequired(chapter, s);
     const next = storyChapters[index + 1];
-    const passable = remainingRequired(chapter, s) === 0 || (next !== undefined && s.checked[overrideKey(next)] === true);
-    if (!blocker && !passable) blocker = chapter;
+    const passable = remaining === 0 || (next !== undefined && s.checked[overrideKey(next)] === true);
+    if (!passable) {
+      blocker = chapter;
+      blockerRemaining = remaining;
+    }
   });
   return locks;
 };

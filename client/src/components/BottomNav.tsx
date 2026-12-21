@@ -12,7 +12,7 @@ const ICONS: Record<Screen, string> = {
 const ITEMS: { id: Screen; label: string; mobileOnly?: boolean }[] = [
   { id: 'story', label: 'Story' },
   { id: 'side', label: 'Side' },
-  { id: 'collect', label: 'Collect' },
+  { id: 'collect', label: 'Progress' },
   { id: 'complete', label: '100%' },
   { id: 'save', label: 'Save', mobileOnly: true },
 ];

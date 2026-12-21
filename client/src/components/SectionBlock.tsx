@@ -11,19 +11,23 @@ interface Props {
   visible: Item[];
   heading?: string;
   collapsed: boolean;
+  /** False when the section is the only one in view, so there is nothing to fold away. */
+  collapsible?: boolean;
   onToggleCollapsed: () => void;
   state: ProgressState;
   showSpoilers: boolean;
   actions: Pick<ProgressApi, 'toggleCheck' | 'setCount' | 'setChoice'>;
 }
 
-export const SectionBlock = ({ section, visible, heading, collapsed, onToggleCollapsed, state, showSpoilers, actions }: Props) => {
+export const SectionBlock = ({ section, visible, heading, collapsed: collapsedProp, collapsible = true, onToggleCollapsed, state, showSpoilers, actions }: Props) => {
   const t = tally(section.items, state);
+  const collapsed = collapsible && collapsedProp;
   const bodyId = `sec-${section.id}`;
 
   return (
     <section className={`section${collapsed ? ' is-collapsed' : ''}`}>
-      <button type="button" className="section-head" aria-expanded={!collapsed} aria-controls={bodyId} onClick={onToggleCollapsed}>
+      {collapsible ? (
+        <button type="button" className="section-head" aria-expanded={!collapsed} aria-controls={bodyId} onClick={onToggleCollapsed}>
         <span className="section-title">
           {heading && <small>{heading}</small>}
           {section.title}
@@ -31,11 +35,30 @@ export const SectionBlock = ({ section, visible, heading, collapsed, onToggleCol
         <span className="section-count">
           {t.done}/{t.total}
         </span>
-        <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
+        {collapsible && (
+          <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        )}
         <ProgressBar pct={t.pct} size="sm" label={`${section.title} progress`} />
-      </button>
+        </button>
+      ) : (
+        <div className="section-head is-static">
+        <span className="section-title">
+          {heading && <small>{heading}</small>}
+          {section.title}
+        </span>
+        <span className="section-count">
+          {t.done}/{t.total}
+        </span>
+        {collapsible && (
+          <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        )}
+        <ProgressBar pct={t.pct} size="sm" label={`${section.title} progress`} />
+        </div>
+      )}
 
       {!collapsed && (
         <div id={bodyId} className="section-body">

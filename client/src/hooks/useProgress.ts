@@ -8,6 +8,7 @@ import { readJson, writeJson } from '../lib/storage';
 
 const PROGRESS_KEY = 'gta6:progress';
 const PUSH_DELAY_MS = 1000;
+const SAVE_DELAY_MS = 300;
 
 const isAnything = (v: unknown): v is unknown => v !== undefined;
 
@@ -33,10 +34,23 @@ export const useProgress = (token: string | null) => {
   const readyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  // Rapid taps (counters) coalesce into one localStorage write; hiding or closing the page flushes immediately.
   useEffect(() => {
     stateRef.current = state;
-    writeJson(PROGRESS_KEY, state);
+    const timer = setTimeout(() => writeJson(PROGRESS_KEY, state), SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [state]);
+
+  useEffect(() => {
+    const flush = () => writeJson(PROGRESS_KEY, stateRef.current);
+    const onVisibility = () => document.visibilityState === 'hidden' && flush();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   const markSynced = useCallback(() => {
     setStatus('synced');

@@ -1,4 +1,4 @@
-import type { Chapter, CheckItem, CountItem, Item, MissionType, View, Who } from '../types';
+import type { Chapter, CheckItem, CountItem, Item, MissionType, Section, View, Who } from '../types';
 
 const slug = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -401,7 +401,6 @@ const sideChapter: Chapter = {
       blurb: 'Texts after Coffee Break, Jason only.',
       items: [
         sf('Veteran Hunted', 'J', 'sf', { note: 'Clean head/heart shot. $500 + Killtelligence SM-69.' }),
-        counter('ct-bret-decks', 'Bret’s Hunting Decks', 15, { note: 'Fair Game trophy.' }),
       ],
     },
     { id: 'sf-yago', title: 'Yago · Street Racing', blurb: 'Jason only, Ch3.', items: [joinStreetRace, bumperToBumper, raceAgainstYago, brotherToBrother] },
@@ -430,7 +429,7 @@ const otherStrands: Chapter = {
       title: 'Cal & Kenton',
       items: [
         side('Catch a Bigger Fish', 'J', 'side', { note: 'Stoplight parrotfish >2lb, Gambit Bay. Drop anchor. Baited My Tackle.' }),
-        side('Kenton treasure dives unlocked', 'J', 'side', { note: 'After Island Dreams. Track sets under Collect.' }),
+        side('Kenton treasure dives unlocked', 'J', 'side', { note: 'After Island Dreams. Track sets under Progress › Collections.' }),
       ],
     },
     {
@@ -503,96 +502,159 @@ const cardSets: [string, number][] = [
 ];
 const cardItems = cardSets.map(([name, n]) => counter(`card-${slug(name)}`, name, n));
 
-const cardsChapter: Chapter = {
-  id: 'collect-cards',
-  label: 'Card Sets',
-  short: 'Cards',
-  sub: '480 cards · 18 sets',
-  sections: [{ id: 'cards', title: 'Collectible Cards', blurb: 'Only complete sets count. 15 of 18 needed for 100%. Small sets first.', items: cardItems }],
-};
+const tab = (id: string, label: string, sub: string, sections: Section[], short = label): Chapter => ({ id, label, short, sub, sections });
 
-const explorationChapter: Chapter = {
-  id: 'collect-explore',
-  label: 'Exploration',
-  short: 'Explore',
-  sub: 'Collectibles & discovery',
-  sections: [
+const vehiclesChapter = tab('pg-vehicles', 'Vehicles', '558 vehicles', [
+  {
+    id: 'vh-base',
+    title: 'Base models',
+    items: [counter('ct-vehicles', 'Base model vehicles scanned', 277)],
+  },
+  {
+    id: 'vh-standout',
+    title: 'Standout vehicles',
+    items: [
+      counter('ct-standout', 'Standout vehicles scanned', 281),
+      counter('ct-girlypop', 'Girlypop standout vehicles', 16, { note: 'Neon Jungle screen filter.' }),
+    ],
+  },
+]);
+
+const weaponsChapter = tab('pg-weapons', 'Weapons', '196 weapons', [
+  {
+    id: 'wp-base',
+    title: 'Standard issue',
+    items: [counter('ct-weapons', 'Standard issue weapons found', 66, { note: 'Firearms, melee and explosives.' })],
+  },
+  {
+    id: 'wp-variants',
+    title: 'Variants',
+    items: [counter('ct-weapon-variants', 'Unique weapon variants', 130)],
+  },
+]);
+
+const animalsChapter = tab('pg-animals', 'Animals', '255 species', [
+  {
+    id: 'an-all',
+    title: 'Wildlife',
+    items: [counter('ct-animals', 'Animals studied', 255, { note: 'Binoculars or a weapon scope are enough.' })],
+  },
+]);
+
+const equipmentChapter = tab('pg-equipment', 'Equipment', '12 items', [
+  {
+    id: 'eq-all',
+    title: 'Tools & supplies',
+    items: [counter('ct-equipment', 'Equipment acquired', 12)],
+  },
+]);
+
+const collectionsChapter = tab(
+  'pg-collections',
+  'Collections',
+  'Cards, WAiNK & exploration',
+  [
+    { id: 'cards', title: 'Collectible Cards', blurb: 'Only complete sets count. 15 of 18 needed for 100%. Small sets first. 480 cards · 18 sets.', items: cardItems },
     {
-      id: 'ex-collect',
-      title: 'Collectibles',
+      id: 'co-waink',
+      title: 'WAiNK Locations',
+      items: [counter('ct-waink', 'WAiNK locations scanned', 108, { note: 'Scanned with the WAiNK app. 100 needed for 100%.' })],
+    },
+    {
+      id: 'co-explore',
+      title: 'Exploration',
       items: [
-        counter('ct-flamingos', 'Cocaine Flamingos', 125, { note: '50 unlocks Inflatable Flamingo spawn.' }),
         counter('ct-kenton', 'Kenton treasure sets', 7),
         counter('ct-underwater', 'Underwater Discoveries', 33),
         counter('ct-magazines', 'Magazines, Books & Comics', 34, { note: 'Some locations lock as the story moves.' }),
         counter('ct-bookswaps', 'Book Swaps', 7),
-        counter('ct-watches', 'Luxury Watches', 34, { note: '10 → Move Time Forward, 20 → Pause Time cheats.' }),
         counter('ct-meditation', 'Meditation spots', 18, { note: 'Each spot counts once per character.' }),
+        counter('ct-flamingos', 'Cocaine Flamingos', 125, { note: '50 unlocks Inflatable Flamingo spawn.' }),
         counter('ct-playlists', 'Unique Playlists', 2, { note: 'Scan posters. Vault Radio: gas mask poster in The Vault.' }),
-        counter('ct-girlypop', 'Girlypop standout vehicles', 16, { note: 'Neon Jungle screen filter.' }),
-      ],
-    },
-    {
-      id: 'ex-discovery',
-      title: 'Discovery',
-      items: [
-        { ...counter('ct-waink', 'WAiNK locations scanned', 100), total: undefined },
-        counter('ct-vehicles', 'Base model vehicles scanned', 277),
-        counter('ct-weapons', 'Standard issue weapons found', 66),
-        counter('ct-animals', 'Animals studied', 255, { note: 'Binoculars are enough.' }),
         counter('ct-styles', 'Discovered styles', 79),
-        counter('ct-stunts', 'Stunts completed', 397),
+        counter('ct-watches', 'Luxury Watches', 34, { note: '10 → Move Time Forward, 20 → Pause Time cheats.' }),
       ],
     },
   ],
-};
+);
 
-const activitiesChapter: Chapter = {
-  id: 'collect-activities',
-  label: 'Activities',
-  short: 'Acts',
-  sub: 'Crime, sport & money',
-  sections: [
-    {
-      id: 'ac-crime',
-      title: 'Robberies & operations',
-      items: [
-        counter('ct-gangops', 'Gang Operations cleared', 39),
-        counter('ct-bankjobs', 'Bank Jobs fully completed', 22),
-        counter('ct-payday', 'Payday Loan jobs', 7),
-        counter('ct-smash', 'Smash ’N’ Grabs', 35),
-        counter('ct-stickups', 'Stick Ups', 91),
-        counter('ct-vaults', 'Vaults hit', 8, { note: 'After That’s Where The Money Is…' }),
-        { ...counter('ct-optional', 'Optional tasks completed', 100), total: undefined },
-      ],
-    },
-    {
-      id: 'ac-fenced',
-      title: 'Fenced ($)',
-      items: [
-        counter('ct-fence-narcotics', 'Narcotics fenced', 100000, { money: true }),
-        counter('ct-fence-jewelry', 'Jewelry fenced', 100000, { money: true }),
-        counter('ct-fence-bills', 'Marked bills fenced', 250000, { money: true }),
-        counter('ct-fence-vehicles', 'Vehicles fenced', 200000, { money: true }),
-      ],
-    },
-    {
-      id: 'ac-sport',
-      title: 'Sport & leisure',
-      items: [
-        counter('ct-races', 'Unique races won', 40),
-        counter('ct-racegold', 'Race challenge gold medals', 13),
-        counter('ct-rangegold', 'Shooting range gold medals', 42),
-        counter('ct-videogames', 'Video games played', 4, { note: 'Tenebrae Lux, Street Trash III, Time Jackers Rewind, Bang For Your Buck.' }),
-        counter('ct-pool', 'Pool opponents defeated', 7),
-        counter('ct-minigolf', 'Mini golf locations', 3),
-        counter('ct-hoops', 'Basketball hoops', 100),
-        counter('ct-drone', 'Drone time trials', 42),
-        counter('ct-challenges', 'Challenges completed', 80),
-      ],
-    },
-  ],
-};
+const activitiesChapter = tab('pg-activities', 'Activities', 'Sport, racing & stunts', [
+  {
+    id: 'ac-sport',
+    title: 'Sports',
+    items: [
+      counter('ct-pool', 'Pool opponents defeated', 7),
+      counter('ct-minigolf', 'Mini golf locations', 3),
+      counter('ct-hoops', 'Basketball hoops', 100),
+    ],
+  },
+  {
+    id: 'ac-racing',
+    title: 'Racing',
+    items: [counter('ct-races', 'Unique races won', 40), counter('ct-racegold', 'Race challenge gold medals', 13)],
+  },
+  { id: 'ac-range', title: 'Shooting Ranges', items: [counter('ct-rangegold', 'Shooting range gold medals', 42)] },
+  {
+    id: 'ac-games',
+    title: 'Games',
+    items: [counter('ct-videogames', 'Video games played', 4, { note: 'Tenebrae Lux, Street Trash III, Time Jackers Rewind, Bang For Your Buck.' })],
+  },
+  { id: 'ac-stunts', title: 'Stunts', items: [counter('ct-stunts', 'Stunts completed', 397)] },
+  { id: 'ac-drone', title: 'Top Fun Drone Races', items: [counter('ct-drone', 'Drone time trials', 42)] },
+  { id: 'ac-fishing', title: 'Fishing', items: [counter('ct-fishing', 'Fish & spots logged', 41)] },
+]);
+
+const contactsChapter = tab('pg-contacts', 'Contacts', '10 key characters', [
+  {
+    id: 'cn-all',
+    title: 'Contacts',
+    items: [
+      counter('ct-contacts', 'Contacts met', 10),
+      counter('ct-bret-decks', 'Bret’s Hunting Decks', 15, { note: 'Fair Game trophy.' }),
+    ],
+  },
+]);
+
+const gangsChapter = tab('pg-gangs', 'Gangs', '9 gangs · 39 operations', [
+  {
+    id: 'gg-all',
+    title: 'Gangs',
+    items: [counter('ct-gangs', 'Gangs completed', 9), counter('ct-gangops', 'Gang Operations cleared', 39)],
+  },
+]);
+
+const robberiesChapter = tab('pg-robberies', 'Robberies', '11 categories', [
+  {
+    id: 'rb-jobs',
+    title: 'Jobs',
+    items: [
+      counter('ct-bankjobs', 'Bank Jobs fully completed', 22),
+      counter('ct-payday', 'Payday Loan jobs', 7),
+      counter('ct-smash', 'Smash ’N’ Grabs', 35),
+      counter('ct-stickups', 'Stick Ups', 91),
+      counter('ct-vaults', 'Vaults hit', 8, { note: 'After That’s Where The Money Is…' }),
+      { ...counter('ct-optional', 'Optional tasks completed', 100), total: undefined },
+    ],
+  },
+  {
+    id: 'rb-fenced',
+    title: 'Fenced ($)',
+    items: [
+      counter('ct-fence-narcotics', 'Narcotics fenced', 100000, { money: true }),
+      counter('ct-fence-jewelry', 'Jewelry fenced', 100000, { money: true }),
+      counter('ct-fence-bills', 'Marked bills fenced', 250000, { money: true }),
+      counter('ct-fence-vehicles', 'Vehicles fenced', 200000, { money: true }),
+    ],
+  },
+]);
+
+const challengesChapter = tab('pg-challenges', 'Challenges', '80 · 8 sets of 10', [
+  {
+    id: 'ch-all',
+    title: 'Challenges',
+    items: [counter('ct-challenges', 'Challenges completed', 80, { note: 'Unlocks after “Gone Fishing”. 8 sets of 10.' })],
+  },
+]);
 
 /* ───────────── 100% completion (35 lines) ───────────── */
 const isMain = (i: Item): i is CheckItem => i.kind === 'check' && i.type === 'main';
@@ -674,12 +736,21 @@ const completionChapter: Chapter = {
 export const views: View[] = [
   { id: 'story', label: 'Story', chapters: [...storyChapters, missablesChapter] },
   { id: 'side', label: 'Side', chapters: [sideChapter, otherStrands] },
-  { id: 'collect', label: 'Collect', chapters: [cardsChapter, explorationChapter, activitiesChapter] },
+  { id: 'collect', label: 'Progress', chapters: [vehiclesChapter, weaponsChapter, animalsChapter, equipmentChapter, collectionsChapter, activitiesChapter, contactsChapter, gangsChapter, robberiesChapter, challengesChapter] },
   { id: 'complete', label: '100%', chapters: [completionChapter] },
 ];
 
 export const allChapters = views.flatMap((v) => v.chapters);
-export const chapterItems = (c: Chapter): Item[] => c.sections.flatMap((s) => s.items);
+const chapterItemsCache = new WeakMap<Chapter, Item[]>();
+/** Flattened once per chapter; callers get a stable array (also lets selector caches key on it). */
+export const chapterItems = (c: Chapter): Item[] => {
+  let items = chapterItemsCache.get(c);
+  if (!items) {
+    items = c.sections.flatMap((s) => s.items);
+    chapterItemsCache.set(c, items);
+  }
+  return items;
+};
 
 /** Unique trackable items across Story/Side/Collect (100% lines are a lens over these). */
 export const trackedItems: Item[] = [
