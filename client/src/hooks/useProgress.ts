@@ -178,6 +178,19 @@ export const useProgress = (token: string | null) => {
     [commit],
   );
 
+  const setChecks = useCallback(
+    (ids: string[], value: boolean) =>
+      commit((prev) => {
+        const checked = { ...prev.checked };
+        for (const id of ids) {
+          if (value) checked[id] = true;
+          else delete checked[id];
+        }
+        return { ...prev, checked };
+      }),
+    [commit],
+  );
+
   const setCount = useCallback(
     (item: CountItem, value: number) => {
       if (item.derivedFrom || !Number.isFinite(value)) return;
@@ -224,6 +237,7 @@ export const useProgress = (token: string | null) => {
     state,
     sync: { enabled, status, error: syncError, lastSyncedAt },
     toggleCheck,
+    setChecks,
     setCount,
     setChoice,
     unlockChapters,

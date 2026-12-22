@@ -13,6 +13,8 @@ export interface CheckItem {
   /** Options the player can record for a story decision. */
   choices?: string[];
   spoiler?: boolean;
+  /** Sub-heading shown above the first row of each group in a list tab. */
+  group?: string;
 }
 
 export interface CountItem {
@@ -37,6 +39,8 @@ export interface Section {
   id: string;
   title: string;
   blurb?: string;
+  /** Rows only, with no header card (list tabs that carry filter pills). */
+  bare?: boolean;
   items: Item[];
 }
 

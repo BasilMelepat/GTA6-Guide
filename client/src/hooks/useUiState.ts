@@ -48,6 +48,19 @@ export const useUiState = () => {
     [],
   );
 
+  const setCollapsedMany = useCallback(
+    (keys: string[], value: boolean) =>
+      setUi((prev) => {
+        const collapsed = { ...prev.collapsed };
+        for (const key of keys) {
+          if (value) collapsed[key] = true;
+          else delete collapsed[key];
+        }
+        return { ...prev, collapsed };
+      }),
+    [],
+  );
+
   const setChapter = useCallback(
     (view: ViewId, chapterId: string) => setUi((prev) => ({ ...prev, chapterByView: { ...prev.chapterByView, [view]: chapterId } })),
     [],
@@ -59,5 +72,5 @@ export const useUiState = () => {
     return chapters.some((c) => c.id === stored) ? stored! : chapters[0]?.id;
   };
 
-  return { ui, patch, toggleCollapsed, setChapter, activeChapterId };
+  return { ui, patch, toggleCollapsed, setCollapsedMany, setChapter, activeChapterId };
 };

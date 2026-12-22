@@ -1,6 +1,6 @@
 # Leonida Ledger — GTA VI Completion Tracker
 
-v1.0.39 (build 40). This is an installable PWA for tracking GTA VI. It covers:
+v1.0.53 (build 54). This is an installable PWA for tracking GTA VI. It covers:
 
 - Story missions: 91 main missions, interleaved with optional missions and tasks
 - Missables and choices

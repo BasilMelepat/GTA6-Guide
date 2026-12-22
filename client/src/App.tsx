@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { rollGreeting, type Greeting } from './data/greetings';
 import type { Chapter, Item, ProgressState, Section, ViewId } from './types';
-import { allChapters, chapterItems, storyChapters, trackedItems, views } from './data/gta6';
+import { allChapters, chapterItems, storyChapters, tabFilters, trackedItems, views } from './data/gta6';
 import { useProgress } from './hooks/useProgress';
 import { useUiState, type Filter, type Screen } from './hooks/useUiState';
 import { chapterLocks, isDone, tally, unlockKeysFor, weightedPercent, type ChapterLock } from './lib/selectors';
@@ -141,8 +141,10 @@ export const App = () => {
     const t = setTimeout(() => setBooting(false), 2600);
     return () => clearTimeout(t);
   }, []);
-  const { ui, patch, toggleCollapsed, setChapter, activeChapterId } = useUiState();
+  const { ui, patch, toggleCollapsed, setCollapsedMany, setChapter, activeChapterId } = useUiState();
   const [query, setQuery] = useState('');
+  /** Category pill picked per tab (chapter id → pill id). */
+  const [tabPick, setTabPick] = useState<Record<string, string | null>>({});
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
   const { state } = progress;
 
@@ -159,6 +161,22 @@ export const App = () => {
   const chapterPctValue = chapterPct(chapter, viewId, state);
   const showFilters = viewId === 'story' || viewId === 'side';
   const [filterOpen, setFilterOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  // Sticky group labels sit directly under the sticky header, whatever its height.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    // The header only sticks from 720px up; on phones it scrolls away, so labels stick to the top.
+    const sync = () => document.documentElement.style.setProperty('--header-h', getComputedStyle(el).position === 'sticky' ? `${el.offsetHeight}px` : '0px');
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    window.addEventListener('resize', sync);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', sync);
+    };
+  }, []);
   const closeFilter = useCallback(() => setFilterOpen(false), []);
   const activeFilters = (showFilters && ui.filter !== 'all' ? 1 : 0) + (ui.hideDone ? 1 : 0) + (viewId === 'story' && ui.showSpoilers ? 1 : 0);
   const lock = locks.get(chapter.id);
@@ -187,10 +205,20 @@ export const App = () => {
     onSwipeRight: () => stepChapter(-1),
   });
   const slideDir = !results && slide?.viewId === viewId && slide.chapterId === chapter.id ? slide.dir : undefined;
-  const actions = { toggleCheck: progress.toggleCheck, setCount: progress.setCount, setChoice: progress.setChoice };
+  const actions = { toggleCheck: progress.toggleCheck, setChecks: progress.setChecks, setCount: progress.setCount, setChoice: progress.setChoice };
 
   const visibleItems = (items: Item[]) =>
     items.filter((i) => (!showFilters || matchesFilter(i, ui.filter)) && (!ui.hideDone || !isDone(i, state)));
+
+  const pills = tabFilters[chapter.id];
+  const pick = pills ? (tabPick[chapter.id] ?? null) : null;
+  const groupKeys = chapter.sections
+    .filter((s) => s.bare)
+    .flatMap((s) => [...new Set(s.items.map((i) => (i.kind === 'check' ? i.group : undefined)))].filter((g): g is string => Boolean(g)).map((g) => `${chapter.id}:${s.id}:g:${g}`));
+  const allFolded = groupKeys.length > 0 && groupKeys.every((k) => ui.collapsed[k]);
+  const pillDone = (ids: Set<string>) => ids.size > 0 && [...ids].every((id) => Boolean(state.checked[id]));
+  const shownPills = pills?.filter((p) => !ui.hideDone || pick === p.id || !pillDone(p.ids));
+  const pickedIds = pick ? pills?.find((p) => p.id === pick)?.ids : undefined;
 
   const selectScreen = (s: Screen) => {
     patch({ screen: s });
@@ -198,7 +226,7 @@ export const App = () => {
     window.scrollTo({ top: 0 });
   };
 
-  const renderSection = (section: Section, key: string, items: Item[], heading?: string, collapsible = true) => (
+  const renderSection = (section: Section, key: string, items: Item[], heading?: string, collapsible = true, bare = false) => (
     <SectionBlock
       key={key}
       section={section}
@@ -206,7 +234,10 @@ export const App = () => {
       heading={heading}
       collapsed={Boolean(ui.collapsed[key])}
       collapsible={collapsible}
+      bare={bare}
       onToggleCollapsed={() => toggleCollapsed(key)}
+      onToggleGroup={bare && !pick ? (g) => toggleCollapsed(`${key}:g:${g}`) : undefined}
+      isGroupCollapsed={(g) => Boolean(ui.collapsed[`${key}:g:${g}`])}
       state={state}
       showSpoilers={ui.showSpoilers}
       actions={actions}
@@ -215,7 +246,7 @@ export const App = () => {
 
   return (
     <div className={`app${booting ? ' is-booting' : ''}`}>
-      <header className="top">
+      <header className="top" ref={headerRef}>
         <div className="top-inner">
           <div className="greet">
             <span className="avatar" aria-hidden="true" style={{ background: `linear-gradient(145deg, ${greeting.hue[0]}, ${greeting.hue[1]})` }}>
@@ -274,7 +305,21 @@ export const App = () => {
                   </button>
                 )}
               </div>
-              {canFilter && (
+              {canFilter && !showFilters && !pills && (
+                <button
+                  type="button"
+                  className={`filter-btn${ui.hideDone ? ' is-active' : ''}`}
+                  aria-label="Hide completed"
+                  aria-pressed={ui.hideDone}
+                  title="Hide completed"
+                  onClick={() => patch({ hideDone: !ui.hideDone })}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4M6.5 6.8C4.4 8.2 3 10.3 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                  </svg>
+                </button>
+              )}
+              {canFilter && showFilters && (
                 <button
                   type="button"
                   className={`filter-btn${activeFilters > 0 ? ' is-active' : ''}`}
@@ -313,7 +358,46 @@ export const App = () => {
                   </button>
                 </div>
               ) : (
-                chapter.sections.map((s) => renderSection(s, `${chapter.id}:${s.id}`, visibleItems(s.items), undefined, chapter.sections.length > 1))
+                <>
+                  {pills && (
+                    <div className="pills" role="group" aria-label="Categories">
+                      {shownPills?.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className={`chip${pick === p.id ? ' is-on' : ''}${pillDone(p.ids) ? ' is-done' : ''}`}
+                          aria-pressed={pick === p.id}
+                          onClick={() => setTabPick((cur) => ({ ...cur, [chapter.id]: cur[chapter.id] === p.id ? null : p.id }))}
+                        >
+                          {pillDone(p.ids) && (
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M5 12.5l4.5 4.5L19 7" />
+                            </svg>
+                          )}
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {pills && (
+                    <div className="group-tools">
+                      <button type="button" className={`tool-hide${ui.hideDone ? ' is-on' : ''}`} aria-pressed={ui.hideDone} onClick={() => patch({ hideDone: !ui.hideDone })}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4M6.5 6.8C4.4 8.2 3 10.3 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                        </svg>
+                        Hide completed
+                      </button>
+                      {!pick && groupKeys.length > 1 && (
+                        <button type="button" onClick={() => setCollapsedMany(groupKeys, !allFolded)}>
+                          {allFolded ? 'Expand all' : 'Collapse all'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {chapter.sections.map((s) =>
+                    renderSection(s, `${chapter.id}:${s.id}`, visibleItems(pickedIds && s.bare ? s.items.filter((i) => pickedIds.has(i.id)) : s.items), undefined, chapter.sections.length > 1 && !s.bare, Boolean(s.bare)),
+                  )}
+                </>
               )}
             </>
           )}
