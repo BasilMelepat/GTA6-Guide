@@ -70,6 +70,9 @@ const searchAll = (q: string, locks: Map<string, ChapterLock>): SearchGroup[] =>
 };
 
 /** 100% chapters report the weighted in-game estimate; others report item completion. */
+/** True for list sections whose rows carry a group label. */
+const hasGroups = (s: Section) => s.items.some((i) => i.kind === 'check' && Boolean(i.group));
+
 const chapterPct = (c: Chapter, viewId: ViewId, state: ProgressState) =>
   viewId === 'complete' ? weightedPercent(chapterItems(c), state) : tally(chapterItems(c), state).pct;
 
@@ -212,8 +215,9 @@ export const App = () => {
 
   const pills = tabFilters[chapter.id];
   const pick = pills ? (tabPick[chapter.id] ?? null) : null;
+  const listTab = Boolean(pills) || chapter.sections.some(hasGroups);
   const groupKeys = chapter.sections
-    .filter((s) => s.bare)
+    .filter(hasGroups)
     .flatMap((s) => [...new Set(s.items.map((i) => (i.kind === 'check' ? i.group : undefined)))].filter((g): g is string => Boolean(g)).map((g) => `${chapter.id}:${s.id}:g:${g}`));
   const allFolded = groupKeys.length > 0 && groupKeys.every((k) => ui.collapsed[k]);
   const pillDone = (ids: Set<string>) => ids.size > 0 && [...ids].every((id) => Boolean(state.checked[id]));
@@ -236,7 +240,7 @@ export const App = () => {
       collapsible={collapsible}
       bare={bare}
       onToggleCollapsed={() => toggleCollapsed(key)}
-      onToggleGroup={bare && !pick ? (g) => toggleCollapsed(`${key}:g:${g}`) : undefined}
+      onToggleGroup={hasGroups(section) && !pick ? (g) => toggleCollapsed(`${key}:g:${g}`) : undefined}
       isGroupCollapsed={(g) => Boolean(ui.collapsed[`${key}:g:${g}`])}
       state={state}
       showSpoilers={ui.showSpoilers}
@@ -305,7 +309,7 @@ export const App = () => {
                   </button>
                 )}
               </div>
-              {canFilter && !showFilters && !pills && (
+              {canFilter && !showFilters && !listTab && (
                 <button
                   type="button"
                   className={`filter-btn${ui.hideDone ? ' is-active' : ''}`}
@@ -379,7 +383,7 @@ export const App = () => {
                       ))}
                     </div>
                   )}
-                  {pills && (
+                  {listTab && (
                     <div className="group-tools">
                       <button type="button" className={`tool-hide${ui.hideDone ? ' is-on' : ''}`} aria-pressed={ui.hideDone} onClick={() => patch({ hideDone: !ui.hideDone })}>
                         <svg viewBox="0 0 24 24" aria-hidden="true">
