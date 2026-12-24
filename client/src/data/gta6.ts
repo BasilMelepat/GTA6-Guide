@@ -314,56 +314,9 @@ const chapter5: Chapter = {
   ],
 };
 
-const missablesChapter: Chapter = {
-  id: 'missables',
-  label: 'Missables',
-  short: 'Miss',
-  sub: 'Grab before they go',
-  sections: [
-    {
-      id: 'mx-c1',
-      title: 'Chapter 1',
-      items: [
-        { kind: 'check', id: 'mx-kingfisher-cash', name: 'Kingfisher trailer cash', note: 'Gone Fishing, red-and-white trailer.' },
-        { kind: 'check', id: 'mx-mandy-cigar', name: 'Mandy’s Macizo cigar', note: 'Pipework.' },
-        { kind: 'check', id: 'mx-lucia-errands', name: 'All 5 Lucia errands + house repairs', note: 'Before Coming Home.' },
-        { kind: 'check', id: 'mx-balcony-meditation', name: 'Balcony meditation with Lucia', note: 'Morning after Down to Earth. Only missable trophy item.' },
-        side('Get Shirley’s Rum', 'J', 'side', { note: '~$1,300 in parrot cage, backyard.' }),
-        side('Steal the Scooter', 'J', 'side'),
-        { kind: 'check', id: 'mx-donnie-hl38', name: 'Donnie’s H&L .38', note: 'Don Gone, boot of car.' },
-        { kind: 'check', id: 'mx-bank-cash', name: 'Bank pocket cash before Tourist Trap' },
-      ],
-    },
-    {
-      id: 'mx-c2',
-      title: 'Chapter 2',
-      items: [{ kind: 'check', id: 'mx-dunk-sell', name: 'Fence stolen goods to Dunk', note: 'Before Checking Out.' }],
-    },
-    {
-      id: 'mx-c3',
-      title: 'Chapter 3',
-      items: [
-        { kind: 'check', id: 'mx-provenance-3', name: 'Dubious Provenance Part 3', note: 'Give Halifax the statue before Ch3 ends.' },
-        raceAgainstYago,
-        { kind: 'check', id: 'mx-monty-pistol', name: 'Monty’s 1992 Pistol', note: 'The Missing Link.' },
-        { kind: 'check', id: 'mx-bricks', name: 'Boobie’s bricks ($3,500)', note: 'Bricked Up, first room.' },
-      ],
-    },
-    {
-      id: 'mx-c4',
-      title: 'Chapter 4–5',
-      items: [
-        badDriver,
-        { kind: 'check', id: 'mx-hourglass', name: 'Clear hourglass (timed) jobs', note: 'Before VCIA Takedown.' },
-        { kind: 'check', id: 'mx-ending-save', name: 'Manual save before Chapter 5', note: 'Needed to see other endings.' },
-      ],
-    },
-  ],
-};
-
 /* ───────────── Side ───────────── */
-const shirleyRum = missablesChapter.sections[0]!.items[4] as CheckItem;
-const shirleyScooter = missablesChapter.sections[0]!.items[5] as CheckItem;
+const shirleyRum = side('Get Shirley’s Rum', 'J', 'side', { note: '~$1,300 in parrot cage, backyard.' });
+const shirleyScooter = side('Steal the Scooter', 'J', 'side');
 
 const sideChapter: Chapter = {
   id: 'side-sf',
@@ -1920,11 +1873,78 @@ const completionChapter: Chapter = {
   ],
 };
 
+/* ───────────── Trophies (55) ───────────── */
+const TROPHIES: [tier: string, name: string, how: string, gamerscore: number][] = [
+  ['Platinum / Mythic', 'Vice Got a Price!', 'Earn all other trophies in GTA VI single player. On Xbox this is the Mythic Achievement.', 0],
+  ['Gold', 'You Gotta Know When to Get Off', 'Complete the final mission.', 50],
+  ['Gold', 'A Long Road', 'Attain 100% completion.', 100],
+  ['Silver', 'Cunning Stunts', 'Complete 250 stunts.', 40],
+  ['Silver', 'The Shootist', 'Earn a gold medal in all Shooting Range challenges.', 40],
+  ['Silver', 'Strangers & Freaks', 'Complete 8 mission strands for strangers across the state of Leonida.', 30],
+  ['Silver', 'Don’t Touch My Deck', 'Complete 3 Collectible Card sets.', 30],
+  ['Silver', 'You WAiNKer!', 'WAiNK at 100 locations.', 30],
+  ['Silver', 'Maximum Withdrawal', 'Rob 5 Bank Vaults and escape.', 40],
+  ['Bronze', 'Just Like Paradise', 'Complete Gone Fishing.', 5],
+  ['Bronze', 'Paradise Lost', 'Complete Chapter 1.', 20],
+  ['Bronze', 'Tits Ass Drug Money', 'Complete Chapter 2.', 20],
+  ['Bronze', 'Vice City, Baby!', 'Complete Chapter 3.', 20],
+  ['Bronze', 'Top of the World, Ma', 'Complete Chapter 4.', 20],
+  ['Bronze', 'Trust', 'Complete Breakfast Run.', 10],
+  ['Bronze', 'Break the Bank', 'Complete the Cartel Heist.', 25],
+  ['Bronze', 'Family Matters', 'Complete Child’s Play.', 15],
+  ['Bronze', 'DWNFALL', 'Complete Headliners.', 15],
+  ['Bronze', 'Hi-Jacked', 'Complete VCIA Takedown.', 25],
+  ['Bronze', 'Snow Storm', 'Complete Operation Savage Glory.', 25],
+  ['Bronze', 'Master of None', 'Try each type of activity once.', 20],
+  ['Bronze', 'Top Fun', 'Win a Top Fun Drone Race at every location.', 15],
+  ['Bronze', 'Earn Cash, Not Kudos', 'Win 20 different races.', 20],
+  ['Bronze', 'Baited My Tackle', 'Beat Cal in a fishing challenge.', 10],
+  ['Bronze', 'Stick Fiddler', 'Complete an arcade game.', 10],
+  ['Bronze', 'Road to Rehabilitation', 'Complete the final mission for Andy.', 15],
+  ['Bronze', 'This Was No Boat Accident', 'Complete the final mission for Kenton.', 15],
+  ['Bronze', 'The Lone Rider', 'Complete the final mission for Billy.', 15],
+  ['Bronze', 'Supply & Demand', 'Complete the final mission for Randy.', 20],
+  ['Bronze', 'Spin On This!', 'Complete the final mission for Tyrone.', 15],
+  ['Bronze', 'Positive Mental Attitude', 'Meditate at every spot across Leonida.', 10],
+  ['Bronze', 'Fair Game', 'Hunt a unique animal for Bret.', 15],
+  ['Bronze', 'One Last Thing', 'Complete 50 challenges.', 5],
+  ['Bronze', 'Hot Together', 'Lose a 4 star Wanted Level with your partner and escape the heat.', 20],
+  ['Bronze', 'Retail Therapy', 'Rob 3 shops back-to-back with your partner without losing your Wanted Level.', 20],
+  ['Bronze', 'Whip It Good', 'Discover 100 vehicles.', 20],
+  ['Bronze', 'Gunslinger', 'Take down 5 enemies in a single use of Combat Focus.', 10],
+  ['Bronze', 'Catch Me If You Can', 'Make an unscheduled departure at VCIA.', 10],
+  ['Bronze', 'Challenging Tank', 'Kinda hot in these Rhinos.', 10],
+  ['Bronze', 'Sneakthief', 'Rob a jewelry store without being detected.', 10],
+  ['Bronze', 'A Classic Blitz Play', 'Rob an Armored Truck and escape.', 10],
+  ['Bronze', 'The Goodtime State', 'Explore all of Leonida.', 20],
+  ['Bronze', 'Pest Control', 'Rob an Illegal Operation belonging to each gang.', 20],
+  ['Bronze', 'In The Beginning…', 'Enjoy a cocktail with a view on Ocean Beach.', 5],
+  ['Bronze', 'Capital Offense', 'Smash your way out of a vehicle showroom in classic style.', 5],
+  ['Bronze', 'Let’s Go Bowling', 'Follow-through at the Kolt & Associates’ bowling alley.', 5],
+  ['Bronze', 'Personal Best', 'A partnership with mass appeal.', 5],
+  ['Bronze', 'Actions Speak Louder', 'Choices made (for better or worse).', 5],
+  ['Bronze', 'Bad Luck, I Guess', 'Second time’s the charm.', 5],
+  ['Bronze', 'The Truth Is Out There', 'What the hell just happened?', 5],
+  ['Bronze', 'Ten Pin', 'Bowl ’em over with a melee drive-by.', 5],
+  ['Bronze', 'Dime on the Dollar', 'Earn $250,000 laundering Marked Bills through your contacts.', 20],
+  ['Bronze', 'Treat Yo Self', 'Spend $100,000 across all shops.', 15],
+  ['Bronze', 'Little Boxes', 'Purchase all garage properties.', 15],
+  ['Bronze', 'On the Spot', 'Register 10 vehicles to the Scooter Bros app.', 15],
+];
+const trophiesChapter = tab('tr-trophies', 'Trophies', `${TROPHIES.length} trophies · ${TROPHIES.reduce((sum, t) => sum + t[3], 0).toLocaleString('en-US')}G`, [
+  {
+    id: 'tr-all',
+    title: 'Trophies',
+    bare: true,
+    items: TROPHIES.map(([group, name, how, gamerscore]): CheckItem => ({ kind: 'check', id: `tr-${slug(name)}`, name, note: how, group, gamerscore })),
+  },
+]);
+
 export const views: View[] = [
-  { id: 'story', label: 'Story', chapters: [...storyChapters, missablesChapter] },
+  { id: 'story', label: 'Story', chapters: storyChapters },
   { id: 'side', label: 'Side', chapters: [sideChapter, otherStrands, kentonChapter] },
   { id: 'collect', label: 'Progress', chapters: [vehiclesChapter, weaponsChapter, animalsChapter, equipmentChapter, collectionsChapter, activitiesChapter, contactsChapter, gangsChapter, robberiesChapter, challengesChapter] },
-  { id: 'complete', label: '100%', chapters: [completionChapter] },
+  { id: 'complete', label: '100%', chapters: [completionChapter, trophiesChapter] },
 ];
 
 export const allChapters = views.flatMap((v) => v.chapters);

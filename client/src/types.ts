@@ -15,6 +15,8 @@ export interface CheckItem {
   spoiler?: boolean;
   /** Sub-heading shown above the first row of each group in a list tab. */
   group?: string;
+  /** Xbox Gamerscore value of the matching achievement. */
+  gamerscore?: number;
 }
 
 export interface CountItem {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LOGO_MARKUP } from './logoMarkup';
 
 const SHOW_MS = 2600;
 const FADE_MS = 600;
@@ -24,9 +25,7 @@ export const Splash = ({ onDone }: { onDone?: () => void }) => {
 
   return (
     <div className={`splash${out ? ' out' : ''}`} role="status" aria-label="Loading Leonida Ledger">
-      <div className="sp-mark">
-        <img src="/icons/icon-512.png" alt="" width="184" height="184" decoding="async" draggable={false} />
-      </div>
+      <div className="sp-mark" dangerouslySetInnerHTML={{ __html: LOGO_MARKUP }} />
       <h1>Leonida Ledger</h1>
       <p>GTA VI Tracker</p>
       <div className="sp-bar">

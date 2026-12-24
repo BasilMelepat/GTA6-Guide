@@ -38,6 +38,7 @@ export const ItemRow = memo(({ item, done, choice, showSpoilers, onToggle, onCho
           <span className="row-name">{item.name}</span>
           {item.who && <span className={`who who-${item.who}`}>{WHO_LABEL[item.who]}</span>}
           {item.type && item.type !== 'main' && <span className={`tag tag-${item.type}`}>{TYPE_LABEL[item.type]}</span>}
+          {item.gamerscore !== undefined && <span className="tag tag-g">{item.gamerscore}G</span>}
           {item.flags?.map((f) => (
             <span key={f} className={`tag flag-${f}`}>
               {FLAG_LABEL[f]}

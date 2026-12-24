@@ -14,7 +14,6 @@ import { Splash } from './components/Splash';
 import { AuthGate } from './components/AuthGate';
 import { useAuth } from './hooks/useAuth';
 import { FilterSheet } from './components/FilterSheet';
-import { useSwipe } from './hooks/useSwipe';
 import { authAvailable, hasSeenGate, markGateSeen } from './lib/auth';
 
 const FILTERS: { id: Filter; label: string }[] = [
@@ -73,12 +72,11 @@ const searchAll = (q: string, locks: Map<string, ChapterLock>): SearchGroup[] =>
 /** True for list sections whose rows carry a group label. */
 const hasGroups = (s: Section) => s.items.some((i) => i.kind === 'check' && Boolean(i.group));
 
-const chapterPct = (c: Chapter, viewId: ViewId, state: ProgressState) =>
-  viewId === 'complete' ? weightedPercent(chapterItems(c), state) : tally(chapterItems(c), state).pct;
+const chapterPct = (c: Chapter, state: ProgressState) =>
+  c.id === 'complete' ? weightedPercent(chapterItems(c), state) : tally(chapterItems(c), state).pct;
 
 interface TabsProps {
   chapters: Chapter[];
-  viewId: ViewId;
   activeId: string;
   state: ProgressState;
   locks: Map<string, ChapterLock>;
@@ -92,7 +90,7 @@ const LockIcon = () => (
   </svg>
 );
 
-const ChapterTabs = ({ chapters, viewId, activeId, state, locks, onSelect }: TabsProps) => {
+const ChapterTabs = ({ chapters, activeId, state, locks, onSelect }: TabsProps) => {
   const listRef = useRef<HTMLDivElement>(null);
 
   // Keep the active tab centered, including after a swipe changes the chapter.
@@ -106,7 +104,7 @@ const ChapterTabs = ({ chapters, viewId, activeId, state, locks, onSelect }: Tab
   return (
   <div ref={listRef} className="tabs" role="tablist" aria-label="Chapters">
     {chapters.map((c) => {
-      const pct = chapterPct(c, viewId, state);
+      const pct = chapterPct(c, state);
       const locked = locks.has(c.id);
       return (
         <button key={c.id} type="button" role="tab" aria-selected={c.id === activeId} className={`tab${c.id === activeId ? ' is-active' : ''}${pct >= 100 ? ' is-complete' : ''}${locked ? ' is-locked' : ''}`} onClick={() => onSelect(c.id)}>
@@ -159,12 +157,21 @@ export const App = () => {
   const view = views.find((v) => v.id === viewId)!;
   const chapter = view.chapters.find((c) => c.id === activeChapterId(viewId)) ?? view.chapters[0];
   // Rolled once per visit from the chapter open at load, so it doesn't change on switches or ticks.
-  const [greeting] = useState<Greeting>(() =>
-    rollGreeting(new Date().getHours(), overall.pct, { chapterId: chapter.id, checked: state.checked }),
-  );
+  const rollNow = (avoidLine?: string): Greeting => {
+    const ctx = { chapterId: chapter.id, checked: state.checked };
+    let next = rollGreeting(new Date().getHours(), overall.pct, ctx);
+    for (let i = 0; i < 8 && next.line === avoidLine; i++) next = rollGreeting(new Date().getHours(), overall.pct, ctx);
+    return next;
+  };
+  const [greeting, setGreeting] = useState<Greeting>(() => rollNow());
+  const [swapKey, setSwapKey] = useState(0); // remounts the greeting so its swap animation replays on every tap
+  const nextGreeting = () => {
+    setGreeting((g) => rollNow(g.line));
+    setSwapKey((k) => k + 1);
+  };
 
   const chapterTally = tally(chapterItems(chapter), state);
-  const chapterPctValue = chapterPct(chapter, viewId, state);
+  const chapterPctValue = chapterPct(chapter, state);
   const showFilters = viewId === 'story' || viewId === 'side';
   const [filterOpen, setFilterOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -188,7 +195,7 @@ export const App = () => {
   const lock = locks.get(chapter.id);
   const canFilter = !lock && !(ui.screen === 'save' && !results);
 
-  // Chapter navigation (tabs and swipe) remembers its direction so the content can slide in from that side.
+  // Chapter navigation (tabs) remembers its direction so the content can slide in from that side.
   const [slide, setSlide] = useState<{ viewId: ViewId; chapterId: string; dir: 'next' | 'prev' } | null>(null);
   const chapterIndex = view.chapters.findIndex((c) => c.id === chapter.id);
   const goToChapter = useCallback(
@@ -200,16 +207,6 @@ export const App = () => {
     },
     [view, viewId, chapterIndex, setChapter],
   );
-  const stepChapter = (delta: number) => {
-    const target = view.chapters[chapterIndex + delta];
-    if (target) goToChapter(target.id);
-  };
-  const mainRef = useRef<HTMLElement>(null);
-  useSwipe(mainRef, {
-    enabled: ui.screen !== 'save' && !results && !filterOpen && !gateOpen,
-    onSwipeLeft: () => stepChapter(1),
-    onSwipeRight: () => stepChapter(-1),
-  });
   const slideDir = !results && slide?.viewId === viewId && slide.chapterId === chapter.id ? slide.dir : undefined;
   const actions = { toggleCheck: progress.toggleCheck, setChecks: progress.setChecks, setCount: progress.setCount, setChoice: progress.setChoice };
 
@@ -255,12 +252,24 @@ export const App = () => {
     <div className={`app${booting ? ' is-booting' : ''}`}>
       <header className="top" ref={headerRef}>
         <div className="top-inner">
-          <div className="greet">
-            <span className="avatar" aria-hidden="true" style={{ background: `linear-gradient(145deg, ${greeting.hue[0]}, ${greeting.hue[1]})` }}>
+          <div
+            className={`greet${swapKey ? ' is-swap' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label="Show another message"
+            onClick={nextGreeting}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                nextGreeting();
+              }
+            }}
+          >
+            <span key={`a${swapKey}`} className="avatar" aria-hidden="true" style={{ background: `linear-gradient(145deg, ${greeting.hue[0]}, ${greeting.hue[1]})` }}>
               <img src={greeting.image} alt="" width={48} height={48} onError={(e) => e.currentTarget.remove()} />
               {greeting.initials}
             </span>
-            <div className="greet-text">
+            <div key={`t${swapKey}`} className="greet-text">
               <span className="eyebrow">{greeting.name} says</span>
               <h1>{greeting.line}</h1>
             </div>
@@ -276,14 +285,14 @@ export const App = () => {
       </header>
 
       <div className="layout">
-        <main className="main" ref={mainRef} data-slide={slideDir}>
+        <main className="main" data-slide={slideDir}>
           {ui.screen === 'save' && !results ? (
             <SidePanel progress={progress} auth={auth} onOpenAuth={() => setGateOpen(true)} />
           ) : (
             <>
               {!results && (
                 <>
-                <ChapterTabs chapters={view.chapters} viewId={viewId} activeId={chapter.id} state={state} locks={locks} onSelect={goToChapter} />
+                <ChapterTabs chapters={view.chapters} activeId={chapter.id} state={state} locks={locks} onSelect={goToChapter} />
 
                 <div className="chapter-head">
                   <div>
@@ -291,7 +300,7 @@ export const App = () => {
                     <p className="sub">{chapter.sub}</p>
                   </div>
                   <div className="chapter-stat">
-                    <b>{viewId === 'complete' ? fmtPct(chapterPctValue) : `${chapterTally.done}/${chapterTally.total}`}</b>
+                    <b>{chapter.id === 'complete' ? fmtPct(chapterPctValue) : `${chapterTally.done}/${chapterTally.total}`}</b>
                     <ProgressBar pct={chapterPctValue} size="sm" label={`${chapter.label} progress`} />
                   </div>
                 </div>

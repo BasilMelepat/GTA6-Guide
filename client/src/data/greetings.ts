@@ -78,7 +78,7 @@ const CORE: Speaker[] = [
   },
   {
     name: 'Cal',
-    chapters: ['c1', 'missables', 'pg-vehicles', 'pg-contacts', 'pg-challenges'],
+    chapters: ['c1', 'pg-vehicles', 'pg-contacts', 'pg-challenges'],
     initials: 'C',
     image: '/characters/cal.jpg',
     hue: ['#ffa63d', '#a85a12'],
@@ -236,7 +236,7 @@ const CORE: Speaker[] = [
   },
   {
     name: 'Brian',
-    chapters: ['c1', 'missables', 'side-kenton', 'pg-equipment'],
+    chapters: ['c1', 'side-kenton', 'pg-equipment'],
     initials: 'B',
     image: '/characters/brian.jpg',
     hue: ['#ffc857', '#8a6a1f'],

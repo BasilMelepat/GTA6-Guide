@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import type { ViewId } from '../types';
+import type { Chapter, ViewId } from '../types';
 import type { ProgressApi } from '../hooks/useProgress';
 import { views, chapterItems, mainMissionIds } from '../data/gta6';
 import { tally, weightedPercent } from '../lib/selectors';
@@ -9,7 +9,9 @@ import { AccountCard } from './AccountCard';
 import type { AuthApi } from '../hooks/useAuth';
 
 const viewItems = (id: ViewId) => views.find((v) => v.id === id)?.chapters.flatMap(chapterItems) ?? [];
-const completionItems = viewItems('complete');
+const [completionChapter, trophyChapter] = views.find((v) => v.id === 'complete')!.chapters as [Chapter, Chapter];
+const completionItems = chapterItems(completionChapter);
+const trophyItems = chapterItems(trophyChapter);
 
 const downloadJson = (filename: string, data: unknown) => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -58,6 +60,10 @@ export const SidePanel = ({ progress, auth, onOpenAuth }: Props) => {
       const t = tally(viewItems(id), state);
       return { label: views.find((v) => v.id === id)!.label, value: `${t.done}/${t.total}`, pct: t.pct };
     }),
+    (() => {
+      const t = tally(trophyItems, state);
+      return { label: 'Trophies', value: `${t.done}/${t.total}`, pct: t.pct };
+    })(),
   ];
   const hundred = weightedPercent(completionItems, state);
 
