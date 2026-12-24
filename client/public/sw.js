@@ -1,7 +1,7 @@
 /* App-shell service worker. Version comes from the registration URL (?v=), so caches roll per release. */
 const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE = `leonida-${VERSION}`;
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/favicon-48.png', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

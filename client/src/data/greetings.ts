@@ -1,20 +1,32 @@
 export type Slot = 0 | 1 | 2 | 3; // morning, afternoon, evening, night
 export type Tier = 0 | 1 | 2 | 3 | 4; // 0%, <25%, <75%, <100%, 100%
 
-interface Speaker {
+export interface Speaker {
   name: string;
   initials: string;
   image: string;
   hue: [string, string];
   any: string[];
-  time: [string, string, string, string];
-  tier: [string, string, string, string, string];
+  time?: [string, string, string, string];
+  tier?: [string, string, string, string, string];
+  /** Chapter / tab ids where this speaker may greet. Omitted = any. */
+  chapters?: string[];
+  /** Extra gate; speaker is only eligible while this returns true. */
+  when?: (ctx: GreetingContext) => boolean;
+}
+
+export interface GreetingContext {
+  chapterId: string;
+  checked: Record<string, boolean | undefined>;
 }
 
 // All lines are original, written in each character's voice. No story spoilers.
-export const SPEAKERS: Speaker[] = [
+import { EXTRA_SPEAKERS } from './greetingCast';
+
+const CORE: Speaker[] = [
   {
     name: 'Jason',
+    chapters: ['prologue', 'c1', 'c5', 'pg-robberies', 'complete'],
     initials: 'J',
     image: '/characters/jason.jpg',
     hue: ['#3ce2e8', '#1d6f86'],
@@ -40,6 +52,7 @@ export const SPEAKERS: Speaker[] = [
   },
   {
     name: 'Lucia',
+    chapters: ['prologue', 'c2', 'c5', 'pg-contacts', 'complete'],
     initials: 'L',
     image: '/characters/lucia.jpg',
     hue: ['#ff4fa3', '#9b2a6a'],
@@ -65,6 +78,7 @@ export const SPEAKERS: Speaker[] = [
   },
   {
     name: 'Cal',
+    chapters: ['c1', 'missables', 'pg-vehicles', 'pg-contacts', 'pg-challenges'],
     initials: 'C',
     image: '/characters/cal.jpg',
     hue: ['#ffa63d', '#a85a12'],
@@ -90,6 +104,7 @@ export const SPEAKERS: Speaker[] = [
   },
   {
     name: 'Boobie',
+    chapters: ['c3', 'side-sf', 'side-other', 'pg-activities'],
     initials: 'B',
     image: '/characters/boobie.jpg',
     hue: ['#a27bff', '#4a2f9c'],
@@ -115,6 +130,7 @@ export const SPEAKERS: Speaker[] = [
   },
   {
     name: "Dre'Quan",
+    chapters: ['c3', 'side-sf', 'side-other', 'pg-collections'],
     initials: 'D',
     image: '/characters/drequan.jpg',
     hue: ['#4be3a0', '#177a54'],
@@ -140,6 +156,7 @@ export const SPEAKERS: Speaker[] = [
   },
   {
     name: 'Raul',
+    chapters: ['c4', 'pg-weapons', 'pg-gangs', 'pg-robberies'],
     initials: 'R',
     image: '/characters/raul.jpg',
     hue: ['#ff5d6c', '#8f2230'],
@@ -165,6 +182,7 @@ export const SPEAKERS: Speaker[] = [
   },
   {
     name: 'Real Dimez',
+    chapters: ['c4', 'side-sf', 'pg-vehicles', 'pg-activities', 'pg-gangs'],
     initials: 'RD',
     image: '/characters/real-dimez.jpg',
     hue: ['#3ce2e8', '#a27bff'],
@@ -189,7 +207,36 @@ export const SPEAKERS: Speaker[] = [
     ],
   },
   {
+    name: 'Donnie',
+    chapters: ['c1'],
+    initials: 'D',
+    image: '/characters/donnie.jpg',
+    hue: ['#ff8a5c', '#7a2e1f'],
+    // Until "Don Gone" is checked off.
+    when: ({ checked }) => !checked['c1-don-gone'],
+    any: [
+      'Easy money, Jason. I keep telling you, it is right there.',
+      'The boat is fine. Probably. Do not check the boat.',
+      'Relax. Nobody ever got hurt by a checklist.',
+      'I have a plan. It is a good one. Do not ask for details.',
+    ],
+    time: [
+      'Morning. Too early for work, perfect for a scheme.',
+      'Afternoon. Sun is out, so is my luck.',
+      'Evening. Good time to move product. Or sit. Mostly sit.',
+      'Night. Best business happens when nobody is looking.',
+    ],
+    tier: [
+      'Zero percent? You are making me look productive.',
+      'Slow start. I have started slower. Many times.',
+      'Halfway. Look at us, practically legitimate.',
+      'Almost done. Do not forget my cut.',
+      'Hundred percent. I would say I helped. I did not.',
+    ],
+  },
+  {
     name: 'Brian',
+    chapters: ['c1', 'missables', 'side-kenton', 'pg-equipment'],
     initials: 'B',
     image: '/characters/brian.jpg',
     hue: ['#ffc857', '#8a6a1f'],
@@ -215,6 +262,8 @@ export const SPEAKERS: Speaker[] = [
   },
 ];
 
+export const SPEAKERS: Speaker[] = [...CORE, ...EXTRA_SPEAKERS];
+
 export const slotForHour = (hour: number): Slot => (hour >= 22 || hour < 5 ? 3 : hour < 12 ? 0 : hour < 18 ? 1 : 2);
 
 export const tierForPct = (pct: number): Tier => (pct <= 0 ? 0 : pct < 25 ? 1 : pct < 75 ? 2 : pct < 99.95 ? 3 : 4);
@@ -229,8 +278,12 @@ export interface Greeting {
   line: string;
 }
 
-export const rollGreeting = (hour: number, pct: number): Greeting => {
-  const speaker = pick(SPEAKERS);
-  const pool = [...speaker.any, speaker.time[slotForHour(hour)], speaker.tier[tierForPct(pct)], speaker.tier[tierForPct(pct)]];
+export const rollGreeting = (hour: number, pct: number, ctx: GreetingContext): Greeting => {
+  const eligible = (s: Speaker) => (s.chapters?.includes(ctx.chapterId) ?? false) && (s.when?.(ctx) ?? true);
+  const local = SPEAKERS.filter(eligible);
+  // Tabs without a cast fall back to the main characters.
+  const speaker = pick(local.length ? local : CORE.filter((s) => !s.when));
+  const tierLine = speaker.tier?.[tierForPct(pct)];
+  const pool = [...speaker.any, ...(speaker.time ? [speaker.time[slotForHour(hour)]] : []), ...(tierLine ? [tierLine, tierLine] : [])];
   return { name: speaker.name, initials: speaker.initials, image: speaker.image, hue: speaker.hue, line: pick(pool) };
 };

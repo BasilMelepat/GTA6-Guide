@@ -152,14 +152,17 @@ export const App = () => {
   const { state } = progress;
 
   const overall = useMemo(() => tally(trackedItems, state), [state]);
-  // Rolled once per visit so the speaker doesn't change on every tick.
-  const [greeting] = useState<Greeting>(() => rollGreeting(new Date().getHours(), tally(trackedItems, state).pct));
   const locks = useMemo(() => chapterLocks(state), [state]);
   const results = useMemo(() => (deferredQuery.length >= 2 ? searchAll(deferredQuery, locks) : null), [deferredQuery, locks]);
 
   const viewId: ViewId = ui.screen === 'save' ? 'story' : ui.screen;
   const view = views.find((v) => v.id === viewId)!;
   const chapter = view.chapters.find((c) => c.id === activeChapterId(viewId)) ?? view.chapters[0];
+  // Rolled once per visit from the chapter open at load, so it doesn't change on switches or ticks.
+  const [greeting] = useState<Greeting>(() =>
+    rollGreeting(new Date().getHours(), overall.pct, { chapterId: chapter.id, checked: state.checked }),
+  );
+
   const chapterTally = tally(chapterItems(chapter), state);
   const chapterPctValue = chapterPct(chapter, viewId, state);
   const showFilters = viewId === 'story' || viewId === 'side';
