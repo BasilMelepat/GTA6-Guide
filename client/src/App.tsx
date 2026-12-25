@@ -4,7 +4,7 @@ import type { Chapter, Item, ProgressState, Section, ViewId } from './types';
 import { allChapters, chapterItems, storyChapters, tabFilters, trackedItems, views } from './data/gta6';
 import { useProgress } from './hooks/useProgress';
 import { useUiState, type Filter, type Screen } from './hooks/useUiState';
-import { chapterLocks, isDone, tally, unlockKeysFor, weightedPercent, type ChapterLock } from './lib/selectors';
+import { chapterLocks, isDone, tally, isFrozen, longPressAction, relockKeysFor, unlockKeysFor, weightedPercent, type ChapterLock, type LongPressAction } from './lib/selectors';
 import { fmtPct } from './lib/format';
 import { ProgressBar } from './components/ProgressBar';
 import { SectionBlock } from './components/SectionBlock';
@@ -81,7 +81,10 @@ interface TabsProps {
   state: ProgressState;
   locks: Map<string, ChapterLock>;
   onSelect: (id: string) => void;
+  onLongPress: (action: LongPressAction) => void;
 }
+
+const LONG_PRESS_MS = 550;
 
 const LockIcon = () => (
   <svg className="lock" viewBox="0 0 24 24" aria-hidden="true">
@@ -90,8 +93,24 @@ const LockIcon = () => (
   </svg>
 );
 
-const ChapterTabs = ({ chapters, activeId, state, locks, onSelect }: TabsProps) => {
+const ChapterTabs = ({ chapters, activeId, state, locks, onSelect, onLongPress }: TabsProps) => {
   const listRef = useRef<HTMLDivElement>(null);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pressFired = useRef(false);
+
+  const cancelPress = () => clearTimeout(pressTimer.current);
+  // Long press: shuts a chapter opened early (and later ones), or locks/unlocks editing on a finished chapter.
+  const startPress = (c: Chapter) => {
+    pressFired.current = false;
+    const action = longPressAction(c, state);
+    if (!action) return;
+    pressTimer.current = setTimeout(() => {
+      pressFired.current = true;
+      navigator.vibrate?.(20);
+      onLongPress(action);
+    }, LONG_PRESS_MS);
+  };
+  useEffect(() => cancelPress, []);
 
   // Keep the active tab centered, including after a swipe changes the chapter.
   useEffect(() => {
@@ -106,8 +125,15 @@ const ChapterTabs = ({ chapters, activeId, state, locks, onSelect }: TabsProps) 
     {chapters.map((c) => {
       const pct = chapterPct(c, state);
       const locked = locks.has(c.id);
+      const frozen = !locked && isFrozen(c, state);
       return (
-        <button key={c.id} type="button" role="tab" aria-selected={c.id === activeId} className={`tab${c.id === activeId ? ' is-active' : ''}${pct >= 100 ? ' is-complete' : ''}${locked ? ' is-locked' : ''}`} onClick={() => onSelect(c.id)}>
+        <button key={c.id} type="button" role="tab" aria-selected={c.id === activeId} className={`tab${c.id === activeId ? ' is-active' : ''}${pct >= 100 ? ' is-complete' : ''}${locked ? ' is-locked' : ''}${frozen ? ' is-frozen' : ''}`} onClick={() => {
+          if (pressFired.current) {
+            pressFired.current = false;
+            return;
+          }
+          onSelect(c.id);
+        }} onPointerDown={() => startPress(c)} onPointerUp={cancelPress} onPointerLeave={cancelPress} onPointerCancel={cancelPress} onContextMenu={(e) => e.preventDefault()}>
           <span className="tab-short">{c.short}</span>
           <span className="tab-pct">
             {locked ? (
@@ -116,7 +142,16 @@ const ChapterTabs = ({ chapters, activeId, state, locks, onSelect }: TabsProps) 
                 <span className="sr">locked</span>
               </>
             ) : (
-              fmtPct(pct)
+              <>
+                {fmtPct(pct)}
+                {frozen && (
+                  <>
+                    {' '}
+                    <LockIcon />
+                    <span className="sr">locked for editing</span>
+                  </>
+                )}
+              </>
             )}
           </span>
           <span className="tab-meter" style={{ width: locked ? 0 : `${pct}%` }} />
@@ -230,7 +265,10 @@ export const App = () => {
     window.scrollTo({ top: 0 });
   };
 
-  const renderSection = (section: Section, key: string, items: Item[], heading?: string, collapsible = true, bare = false) => (
+  // Chapters opened early (previous one unfinished) and finished chapters hide their check boxes.
+  const isEarly = (c: Chapter) => relockKeysFor(c, state).length > 0 || isFrozen(c, state);
+
+  const renderSection = (section: Section, key: string, items: Item[], heading?: string, collapsible = true, bare = false, readOnly = false) => (
     <SectionBlock
       key={key}
       section={section}
@@ -239,6 +277,7 @@ export const App = () => {
       collapsed={Boolean(ui.collapsed[key])}
       collapsible={collapsible}
       bare={bare}
+      readOnly={readOnly}
       onToggleCollapsed={() => toggleCollapsed(key)}
       onToggleGroup={hasGroups(section) && !pick ? (g) => toggleCollapsed(`${key}:g:${g}`) : undefined}
       isGroupCollapsed={(g) => Boolean(ui.collapsed[`${key}:g:${g}`])}
@@ -292,7 +331,7 @@ export const App = () => {
             <>
               {!results && (
                 <>
-                <ChapterTabs chapters={view.chapters} activeId={chapter.id} state={state} locks={locks} onSelect={goToChapter} />
+                <ChapterTabs chapters={view.chapters} activeId={chapter.id} state={state} locks={locks} onSelect={goToChapter} onLongPress={(a) => (a.kind === 'lock' ? progress.lockChapters(a.keys) : progress.unlockChapters(a.keys))} />
 
                 <div className="chapter-head">
                   <div>
@@ -358,7 +397,7 @@ export const App = () => {
                   <p className="sub results-sub">
                     {results.reduce((n, g) => n + g.items.length, 0)} matches for “{query.trim()}”
                   </p>
-                  {results.length === 0 ? <p className="empty">No matches.</p> : results.map((g) => renderSection(g.section, `search:${g.key}`, g.items, g.chapter.label))}
+                  {results.length === 0 ? <p className="empty">No matches.</p> : results.map((g) => renderSection(g.section, `search:${g.key}`, g.items, g.chapter.label, true, false, isEarly(g.chapter)))}
                 </>
               ) : lock ? (
                 <div className="locked-card" role="status">
@@ -411,7 +450,7 @@ export const App = () => {
                     </div>
                   )}
                   {chapter.sections.map((s) =>
-                    renderSection(s, `${chapter.id}:${s.id}`, visibleItems(pickedIds && s.bare ? s.items.filter((i) => pickedIds.has(i.id)) : s.items), undefined, chapter.sections.length > 1 && !s.bare, Boolean(s.bare)),
+                    renderSection(s, `${chapter.id}:${s.id}`, visibleItems(pickedIds && s.bare ? s.items.filter((i) => pickedIds.has(i.id)) : s.items), undefined, chapter.sections.length > 1 && !s.bare, Boolean(s.bare), isEarly(chapter)),
                   )}
                 </>
               )}

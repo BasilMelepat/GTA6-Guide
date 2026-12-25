@@ -15,6 +15,8 @@ interface Props {
   collapsible?: boolean;
   /** Rows only, without the header card. */
   bare?: boolean;
+  /** Hides every check box (chapters opened early). */
+  readOnly?: boolean;
   onToggleCollapsed: () => void;
   /** Group headers become fold buttons when this is set (list tabs with no category picked). */
   onToggleGroup?: (group: string) => void;
@@ -24,7 +26,7 @@ interface Props {
   actions: Pick<ProgressApi, 'toggleCheck' | 'setChecks' | 'setCount' | 'setChoice'>;
 }
 
-export const SectionBlock = ({ section, visible, heading, collapsed: collapsedProp, collapsible = true, bare = false, onToggleCollapsed, onToggleGroup, isGroupCollapsed, state, showSpoilers, actions }: Props) => {
+export const SectionBlock = ({ section, visible, heading, collapsed: collapsedProp, collapsible = true, bare = false, readOnly = false, onToggleCollapsed, onToggleGroup, isGroupCollapsed, state, showSpoilers, actions }: Props) => {
   const t = tally(section.items, state);
   const collapsed = collapsible && collapsedProp;
   const bodyId = `sec-${section.id}`;
@@ -76,6 +78,7 @@ export const SectionBlock = ({ section, visible, heading, collapsed: collapsedPr
                     label = (
                       <li className="group-label" key={`g-${group}`}>
                         <div className="group-row">
+                          {!readOnly && (
                           <button
                             type="button"
                             className={`gcheck${done === members.length ? ' is-all' : done > 0 ? ' is-some' : ''}`}
@@ -92,6 +95,7 @@ export const SectionBlock = ({ section, visible, heading, collapsed: collapsedPr
                               <path d={done === members.length ? 'M6 12.5l4 4 8-9' : 'M7 12h10'} />
                             </svg>
                           </button>
+                          )}
                           <button type="button" className="gfold" aria-expanded={!folded} onClick={() => onToggleGroup(group)}>
                             <span>{group}</span>
                             <span className="gcount">
@@ -127,6 +131,7 @@ export const SectionBlock = ({ section, visible, heading, collapsed: collapsedPr
                       done={isDone(item, state)}
                       choice={state.choices[item.id]}
                       showSpoilers={showSpoilers}
+                      hideCheck={readOnly}
                       onToggle={actions.toggleCheck}
                       onChoice={actions.setChoice}
                     />

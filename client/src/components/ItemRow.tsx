@@ -10,16 +10,18 @@ interface Props {
   done: boolean;
   choice: number | undefined;
   showSpoilers: boolean;
+  hideCheck?: boolean;
   onToggle: (id: string) => void;
   onChoice: (id: string, index: number | null) => void;
 }
 
-export const ItemRow = memo(({ item, done, choice, showSpoilers, onToggle, onChoice }: Props) => {
+export const ItemRow = memo(({ item, done, choice, showSpoilers, hideCheck = false, onToggle, onChoice }: Props) => {
   const [revealed, setRevealed] = useState(false);
   const hidden = Boolean(item.spoiler) && !showSpoilers && !revealed;
 
   return (
     <li className={`row${done ? ' is-done' : ''}`}>
+      {!hideCheck && (
       <button
         type="button"
         role="checkbox"
@@ -32,6 +34,7 @@ export const ItemRow = memo(({ item, done, choice, showSpoilers, onToggle, onCho
           <path d="M6 12.5l4 4 8-9" />
         </svg>
       </button>
+      )}
 
       <div className={`row-body${hidden ? ' is-spoiler' : ''}`}>
         <div className="row-head">

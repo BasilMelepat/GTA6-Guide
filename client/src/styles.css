@@ -124,7 +124,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   min-width: 88px; padding: 10px 14px 12px; overflow: hidden;
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  text-align: left;
+  text-align: left; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .tab::before, .tab::after {
   content: ''; position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -6px;
@@ -392,9 +392,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .splash.out { opacity: 0; transform: scale(1.04); visibility: hidden; pointer-events: none; }
 .sp-mark { display: grid; place-items: center; width: min(46vw, 184px); aspect-ratio: 1; border-radius: 23%; overflow: hidden; background: #1c0b36; box-shadow: 0 24px 60px rgba(255, 79, 163, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06); animation: sp-pop 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
 .sp-logo { display: block; height: 78%; width: auto; stroke: none; overflow: visible; }
-/* Ring sweeps on clockwise from the top, then the flamingo rises into it. */
-.sp-logo .lg-sweep { fill: none; stroke: #fff; stroke-width: 120; stroke-dasharray: 1; stroke-dashoffset: 1; animation: sp-sweep 0.95s cubic-bezier(0.45, 0.05, 0.25, 1) 0.35s forwards; }
-.sp-logo .lg-bird { transform-box: fill-box; transform-origin: 50% 100%; animation: sp-bird 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.1) 0.7s both; }
+/* Flamingo rises in first, then the ring sweeps on clockwise from the top. */
+.sp-logo .lg-sweep { fill: none; stroke: #fff; stroke-width: 120; stroke-dasharray: 1; stroke-dashoffset: 1; animation: sp-sweep 1s cubic-bezier(0.45, 0.05, 0.25, 1) 0.85s forwards; }
+.sp-logo .lg-bird { transform-box: fill-box; transform-origin: 50% 100%; animation: sp-bird 0.8s cubic-bezier(0.2, 0.9, 0.25, 1.1) 0.3s both; }
 .splash h1 { margin: 0; font: 800 26px/1.1 Inter, system-ui, sans-serif; letter-spacing: 0.02em; background: var(--sunset); -webkit-background-clip: text; background-clip: text; color: transparent; animation: sp-text 0.7s ease 1s both; }
 .splash p { margin: -12px 0 0; font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: 0.28em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); animation: sp-text 0.7s ease 1.15s both; }
 .sp-bar { width: 120px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; animation: sp-text 0.5s ease 1.2s both; }

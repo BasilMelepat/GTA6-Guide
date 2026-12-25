@@ -121,3 +121,36 @@ export const unlockKeysFor = (chapter: Chapter, locks: Map<string, ChapterLock>)
   const to = storyChapters.findIndex((c) => c.id === chapter.id);
   return storyChapters.slice(from, to + 1).map(overrideKey);
 };
+
+/**
+ * Override keys to clear to shut `chapter` (and every later chapter) again, or [] when it isn't open only
+ * because of an early unlock. A chapter that is open because its predecessor is finished stays open.
+ */
+export const relockKeysFor = (chapter: Chapter, s: ProgressState): string[] => {
+  const index = storyChapters.findIndex((c) => c.id === chapter.id);
+  const previous = storyChapters[index - 1];
+  if (index < 1 || !previous || !s.checked[overrideKey(chapter)] || remainingRequired(previous, s) === 0) return [];
+  return storyChapters.slice(index).map(overrideKey);
+};
+
+export const editKey = (chapter: Chapter) => `ed-${chapter.id}`;
+
+const isStoryChapter = (chapter: Chapter) => storyChapters.some((c) => c.id === chapter.id);
+
+/** A finished story chapter is frozen (no check boxes) until it is unlocked for editing. */
+export const isFrozen = (chapter: Chapter, s: ProgressState): boolean =>
+  isStoryChapter(chapter) && !s.checked[editKey(chapter)] && tally(chapterItems(chapter), s).pct >= 100;
+
+export interface LongPressAction {
+  keys: string[];
+  /** 'lock' clears the keys, 'unlock' sets them. */
+  kind: 'lock' | 'unlock';
+}
+
+/** What a long press on a chapter tab does: shut an early-opened chapter, or toggle edit access on a finished one. */
+export const longPressAction = (chapter: Chapter, s: ProgressState): LongPressAction | null => {
+  const relock = relockKeysFor(chapter, s);
+  if (relock.length) return { keys: relock, kind: 'lock' };
+  if (!isStoryChapter(chapter) || tally(chapterItems(chapter), s).pct < 100) return null;
+  return { keys: [editKey(chapter)], kind: s.checked[editKey(chapter)] ? 'lock' : 'unlock' };
+};

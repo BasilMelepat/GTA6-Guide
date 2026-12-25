@@ -210,6 +210,15 @@ export const useProgress = (token: string | null) => {
     [commit],
   );
 
+  const lockChapters = useCallback(
+    (keys: string[]) =>
+      commit((prev) => {
+        const drop = new Set(keys);
+        return { ...prev, checked: Object.fromEntries(Object.entries(prev.checked).filter(([k]) => !drop.has(k))) };
+      }),
+    [commit],
+  );
+
   const setChoice = useCallback(
     (id: string, index: number | null) =>
       commit((prev) => {
@@ -241,6 +250,7 @@ export const useProgress = (token: string | null) => {
     setCount,
     setChoice,
     unlockChapters,
+    lockChapters,
     reset,
     importBackup,
     retrySync,
