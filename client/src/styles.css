@@ -250,6 +250,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .check:active { transform: scale(0.9); }
 .row.is-done .check { background: linear-gradient(135deg, var(--pink), var(--orange)) border-box; border-color: transparent; box-shadow: 0 0 12px rgba(255, 79, 163, 0.5); }
 .row.is-done .check svg { opacity: 1; }
+.row.is-missed .check { border-color: var(--red); }
+.row.is-missed .check svg { opacity: 1; color: var(--red); }
+.row.is-missed .row-name { color: var(--muted); }
 
 .who, .tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .who-J { background: rgba(60, 226, 232, 0.14); color: var(--teal); }
@@ -259,6 +262,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .tag-optional, .tag-side { color: var(--orange); background: rgba(255, 166, 61, 0.12); }
 .tag-task { color: #c9bdf0; }
 .tag-g { color: var(--green); background: rgba(75, 227, 160, 0.12); }
+.tag-auto { color: var(--muted, #9a8fb5); background: rgba(255, 255, 255, 0.07); }
 .tag-sf { color: var(--green); background: rgba(75, 227, 160, 0.12); }
 .flag-missable, .flag-ponr { color: var(--red); background: rgba(255, 93, 108, 0.14); }
 .flag-timed { color: var(--amber); background: rgba(255, 200, 87, 0.14); }

@@ -12,7 +12,9 @@ export const countValue = (item: CountItem, s: ProgressState): number =>
   item.derivedFrom ? item.derivedFrom.filter((id) => isDoneId(id, s)).length : (s.counts[storageKey(item)] ?? 0);
 
 export const isDone = (item: Item, s: ProgressState): boolean =>
-  item.kind === 'check' ? s.checked[item.id] === true : countValue(item, s) >= item.target;
+  item.kind === 'check'
+    ? s.checked[item.id] === true || Boolean(item.autoFrom?.length && item.autoFrom.every((id) => isDoneId(id, s)))
+    : countValue(item, s) >= item.target;
 
 const isDoneId = (id: string, s: ProgressState) => {
   const item = itemById.get(id);
@@ -47,7 +49,7 @@ export const tally = (items: Item[], s: ProgressState): Tally => {
   let partial = 0;
   for (const item of unique) {
     if (item.kind === 'check') {
-      if (s.checked[item.id] === true) {
+      if (isDone(item, s)) {
         done++;
         partial++;
       }
@@ -153,4 +155,28 @@ export const longPressAction = (chapter: Chapter, s: ProgressState): LongPressAc
   if (relock.length) return { keys: relock, kind: 'lock' };
   if (!isStoryChapter(chapter) || tally(chapterItems(chapter), s).pct < 100) return null;
   return { keys: [editKey(chapter)], kind: s.checked[editKey(chapter)] ? 'lock' : 'unlock' };
+};
+
+let previousMain: Map<string, string> | undefined;
+
+/** Main mission id → the main mission listed just before it (story order, across chapters). */
+const previousMainById = (): Map<string, string> => {
+  if (!previousMain) {
+    previousMain = new Map();
+    const ids = storyChapters.flatMap((c) => chapterItems(c)).filter((i) => i.kind === 'check' && i.type === 'main').map((i) => i.id);
+    ids.forEach((id, index) => index > 0 && previousMain!.set(id, ids[index - 1]!));
+  }
+  return previousMain;
+};
+
+/** A main mission can only be ticked once the main mission before it is done; an already-ticked one can still be unticked. */
+export const isMainBlocked = (item: Item, s: ProgressState): boolean => {
+  const previous = item.kind === 'check' && item.type === 'main' ? previousMainById().get(item.id) : undefined;
+  return previous !== undefined && !s.checked[previous] && !s.checked[item.id];
+};
+
+/** Story chapters whose main missions are all done: the next chapter is open, so any unticked optional mission is missed. */
+export const hasMissedPhase = (chapter: Chapter, s: ProgressState): boolean => {
+  const required = requiredIds(chapter);
+  return isStoryChapter(chapter) && required.length > 0 && required.every((id) => s.checked[id]);
 };

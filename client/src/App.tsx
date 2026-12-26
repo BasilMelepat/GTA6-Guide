@@ -4,7 +4,7 @@ import type { Chapter, Item, ProgressState, Section, ViewId } from './types';
 import { allChapters, chapterItems, storyChapters, tabFilters, trackedItems, views } from './data/gta6';
 import { useProgress } from './hooks/useProgress';
 import { useUiState, type Filter, type Screen } from './hooks/useUiState';
-import { chapterLocks, isDone, tally, isFrozen, longPressAction, relockKeysFor, unlockKeysFor, weightedPercent, type ChapterLock, type LongPressAction } from './lib/selectors';
+import { chapterLocks, isDone, tally, hasMissedPhase, isFrozen, longPressAction, relockKeysFor, unlockKeysFor, weightedPercent, type ChapterLock, type LongPressAction } from './lib/selectors';
 import { fmtPct } from './lib/format';
 import { ProgressBar } from './components/ProgressBar';
 import { SectionBlock } from './components/SectionBlock';
@@ -268,7 +268,7 @@ export const App = () => {
   // Chapters opened early (previous one unfinished) and finished chapters hide their check boxes.
   const isEarly = (c: Chapter) => relockKeysFor(c, state).length > 0 || isFrozen(c, state);
 
-  const renderSection = (section: Section, key: string, items: Item[], heading?: string, collapsible = true, bare = false, readOnly = false) => (
+  const renderSection = (section: Section, key: string, items: Item[], heading?: string, collapsible = true, bare = false, owner?: Chapter) => (
     <SectionBlock
       key={key}
       section={section}
@@ -277,7 +277,8 @@ export const App = () => {
       collapsed={Boolean(ui.collapsed[key])}
       collapsible={collapsible}
       bare={bare}
-      readOnly={readOnly}
+      readOnly={owner ? isEarly(owner) : false}
+      missedPhase={owner ? hasMissedPhase(owner, state) : false}
       onToggleCollapsed={() => toggleCollapsed(key)}
       onToggleGroup={hasGroups(section) && !pick ? (g) => toggleCollapsed(`${key}:g:${g}`) : undefined}
       isGroupCollapsed={(g) => Boolean(ui.collapsed[`${key}:g:${g}`])}
@@ -397,7 +398,7 @@ export const App = () => {
                   <p className="sub results-sub">
                     {results.reduce((n, g) => n + g.items.length, 0)} matches for “{query.trim()}”
                   </p>
-                  {results.length === 0 ? <p className="empty">No matches.</p> : results.map((g) => renderSection(g.section, `search:${g.key}`, g.items, g.chapter.label, true, false, isEarly(g.chapter)))}
+                  {results.length === 0 ? <p className="empty">No matches.</p> : results.map((g) => renderSection(g.section, `search:${g.key}`, g.items, g.chapter.label, true, false, g.chapter))}
                 </>
               ) : lock ? (
                 <div className="locked-card" role="status">
@@ -450,7 +451,7 @@ export const App = () => {
                     </div>
                   )}
                   {chapter.sections.map((s) =>
-                    renderSection(s, `${chapter.id}:${s.id}`, visibleItems(pickedIds && s.bare ? s.items.filter((i) => pickedIds.has(i.id)) : s.items), undefined, chapter.sections.length > 1 && !s.bare, Boolean(s.bare), isEarly(chapter)),
+                    renderSection(s, `${chapter.id}:${s.id}`, visibleItems(pickedIds && s.bare ? s.items.filter((i) => pickedIds.has(i.id)) : s.items), undefined, chapter.sections.length > 1 && !s.bare, Boolean(s.bare), chapter),
                   )}
                 </>
               )}

@@ -17,6 +17,8 @@ export interface CheckItem {
   group?: string;
   /** Xbox Gamerscore value of the matching achievement. */
   gamerscore?: number;
+  /** Derived: counts as done when every listed item id is done; not stored and not manually togglable. */
+  autoFrom?: string[];
 }
 
 export interface CountItem {

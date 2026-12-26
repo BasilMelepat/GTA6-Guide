@@ -9,7 +9,9 @@ import { AccountCard } from './AccountCard';
 import type { AuthApi } from '../hooks/useAuth';
 
 const viewItems = (id: ViewId) => views.find((v) => v.id === id)?.chapters.flatMap(chapterItems) ?? [];
-const [completionChapter, trophyChapter] = views.find((v) => v.id === 'complete')!.chapters as [Chapter, Chapter];
+const completeChapters = views.find((v) => v.id === 'complete')!.chapters;
+const completionChapter = completeChapters[0] as Chapter;
+const trophyChapter = completeChapters.find((c) => c.id === 'tr-trophies') as Chapter;
 const completionItems = chapterItems(completionChapter);
 const trophyItems = chapterItems(trophyChapter);
 

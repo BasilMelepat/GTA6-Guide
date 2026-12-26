@@ -1,6 +1,6 @@
 import type { Item, ProgressState, Section } from '../types';
 import type { ProgressApi } from '../hooks/useProgress';
-import { countValue, isDone, maxFor, tally } from '../lib/selectors';
+import { countValue, isDone, isMainBlocked, maxFor, tally } from '../lib/selectors';
 import { ProgressBar } from './ProgressBar';
 import { ItemRow } from './ItemRow';
 import { CounterRow } from './CounterRow';
@@ -17,6 +17,8 @@ interface Props {
   bare?: boolean;
   /** Hides every check box (chapters opened early). */
   readOnly?: boolean;
+  /** Main missions are all done, so unticked optional missions show as missed. */
+  missedPhase?: boolean;
   onToggleCollapsed: () => void;
   /** Group headers become fold buttons when this is set (list tabs with no category picked). */
   onToggleGroup?: (group: string) => void;
@@ -26,7 +28,7 @@ interface Props {
   actions: Pick<ProgressApi, 'toggleCheck' | 'setChecks' | 'setCount' | 'setChoice'>;
 }
 
-export const SectionBlock = ({ section, visible, heading, collapsed: collapsedProp, collapsible = true, bare = false, readOnly = false, onToggleCollapsed, onToggleGroup, isGroupCollapsed, state, showSpoilers, actions }: Props) => {
+export const SectionBlock = ({ section, visible, heading, collapsed: collapsedProp, collapsible = true, bare = false, readOnly = false, missedPhase = false, onToggleCollapsed, onToggleGroup, isGroupCollapsed, state, showSpoilers, actions }: Props) => {
   const t = tally(section.items, state);
   const collapsed = collapsible && collapsedProp;
   const bodyId = `sec-${section.id}`;
@@ -86,7 +88,7 @@ export const SectionBlock = ({ section, visible, heading, collapsed: collapsedPr
                             aria-pressed={done === members.length}
                             onClick={() =>
                               actions.setChecks(
-                                members.map((m) => m.id),
+                                members.filter((m) => m.kind === 'check' && !m.autoFrom).map((m) => m.id),
                                 done !== members.length,
                               )
                             }
@@ -131,7 +133,8 @@ export const SectionBlock = ({ section, visible, heading, collapsed: collapsedPr
                       done={isDone(item, state)}
                       choice={state.choices[item.id]}
                       showSpoilers={showSpoilers}
-                      hideCheck={readOnly}
+                      hideCheck={readOnly || isMainBlocked(item, state)}
+                      missed={missedPhase && item.type === 'optional' && !isDone(item, state)}
                       onToggle={actions.toggleCheck}
                       onChoice={actions.setChoice}
                     />

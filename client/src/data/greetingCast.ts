@@ -21,6 +21,15 @@ export const EXTRA_SPEAKERS: Speaker[] = [
     tier: ['Nothing yet. A good place to begin.', 'A few things done. Not bad.', 'Halfway. Keep the same pace.', 'Nearly done. No need to rush it now.', 'All of it. Take the rest of the day.'],
   },
   {
+    name: 'Andy',
+    initials: 'A',
+    image: '/characters/andy.jpg',
+    hue: ['#7ad7a0', '#1f5a3c'],
+    chapters: ['c2'],
+    any: ['Okay, so hear me out. It is a terrible idea, but it is fun.', 'I am fine. Everything is fine. Please do not look at the motel.', 'New town, new me. Same bad decisions.', 'If anyone asks, I was never here.'],
+    tier: ['Zero percent. Fresh start, love that.', 'A little progress. I will take it.', 'Halfway. Do not jinx it.', 'Almost done. Do not mess up the ending.', 'Everything done. Honestly, I am proud of us.'],
+  },
+  {
     name: 'Dunk',
     initials: 'D',
     image: '/characters/dunk.jpg',
@@ -35,6 +44,8 @@ export const EXTRA_SPEAKERS: Speaker[] = [
     image: '/characters/dr-bill.jpg',
     hue: ['#9bb4ff', '#26356e'],
     chapters: ['c2'],
+    // From "Girls’ Trip" until "Slam Dunk" is checked off.
+    when: ({ checked }) => Boolean(checked['c2-girls-trip']) && !checked['c2-slam-dunk'],
     any: ['This is not a clinic. Please stop calling it that.', 'Consider this a consultation. Billable.', 'I would say it is not as bad as it looks. I would be guessing.', 'Bring cash. Never bring a complaint.'],
     tier: ['Nothing logged. That is a clean chart.', 'Some progress. Mild improvement.', 'Half recovered. Rest is optional.', 'Almost discharged. Do not skip the aftercare.', 'Full recovery. I will bill for it.'],
   },

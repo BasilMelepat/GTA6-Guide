@@ -11,27 +11,29 @@ interface Props {
   choice: number | undefined;
   showSpoilers: boolean;
   hideCheck?: boolean;
+  /** Unticked optional mission after its chapter's main missions are done. */
+  missed?: boolean;
   onToggle: (id: string) => void;
   onChoice: (id: string, index: number | null) => void;
 }
 
-export const ItemRow = memo(({ item, done, choice, showSpoilers, hideCheck = false, onToggle, onChoice }: Props) => {
+export const ItemRow = memo(({ item, done, choice, showSpoilers, hideCheck = false, missed = false, onToggle, onChoice }: Props) => {
   const [revealed, setRevealed] = useState(false);
   const hidden = Boolean(item.spoiler) && !showSpoilers && !revealed;
 
   return (
-    <li className={`row${done ? ' is-done' : ''}`}>
-      {!hideCheck && (
+    <li className={`row${done ? ' is-done' : ''}${missed ? ' is-missed' : ''}`}>
+      {!hideCheck && !item.autoFrom && (
       <button
         type="button"
         role="checkbox"
         aria-checked={done}
-        aria-label={hidden ? 'Spoiler mission' : item.name}
+        aria-label={hidden ? 'Spoiler mission' : missed ? `${item.name} (missed)` : item.name}
         className="check"
         onClick={() => onToggle(item.id)}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 12.5l4 4 8-9" />
+          <path d={missed ? 'M7 7l10 10M17 7L7 17' : 'M6 12.5l4 4 8-9'} />
         </svg>
       </button>
       )}
@@ -41,6 +43,7 @@ export const ItemRow = memo(({ item, done, choice, showSpoilers, hideCheck = fal
           <span className="row-name">{item.name}</span>
           {item.who && <span className={`who who-${item.who}`}>{WHO_LABEL[item.who]}</span>}
           {item.type && item.type !== 'main' && <span className={`tag tag-${item.type}`}>{TYPE_LABEL[item.type]}</span>}
+          {item.autoFrom && <span className="tag tag-auto">Auto</span>}
           {item.gamerscore !== undefined && <span className="tag tag-g">{item.gamerscore}G</span>}
           {item.flags?.map((f) => (
             <span key={f} className={`tag flag-${f}`}>
