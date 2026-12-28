@@ -321,7 +321,7 @@ const shirleyScooter = side('Steal the Scooter', 'J', 'side');
 const sideChapter: Chapter = {
   id: 'side-sf',
   label: 'Strangers & Freaks',
-  short: 'S&F',
+  short: 'Strangers',
   sub: 'Trophy strands',
   sections: [
     {
@@ -373,7 +373,7 @@ const sideChapter: Chapter = {
 const otherStrands: Chapter = {
   id: 'side-other',
   label: 'Side Strands',
-  short: 'Side',
+  short: 'Side Jobs',
   sub: 'Contacts & jobs',
   sections: [
     { id: 'os-shirley', title: 'Shirley', blurb: 'Ch1, Jason. Gone once Tourist Trap starts.', items: [shirleyRum, shirleyScooter] },
@@ -382,7 +382,7 @@ const otherStrands: Chapter = {
       title: 'Cal & Kenton',
       items: [
         side('Catch a Bigger Fish', 'J', 'side', { note: 'Stoplight parrotfish >2lb, Gambit Bay. Drop anchor. Baited My Tackle.' }),
-        side('Kenton treasure dives unlocked', 'J', 'side', { note: 'After Island Dreams. Track sets under Progress › Collections.' }),
+        side('Kenton treasure dives unlocked', 'J', 'side', { note: 'After Island Dreams. Track sets under Collect › Collections.' }),
       ],
     },
     {
@@ -470,7 +470,7 @@ const kentonSites: [string, string, string[]][] = [
 ];
 const kentonChapter = tab(
   'side-kenton',
-  'Kenton',
+  'Kenton Dives',
   `${kentonSites.length} dive sites · ${kentonSites.reduce((n, [, , t]) => n + t.length, 0)} treasures`,
   kentonSites.map(([site, location, treasures]) => ({
     id: `kt-${slug(site)}`,
@@ -1897,8 +1897,8 @@ const line = (n: number, name: string, ref: string, target: number, weight = 1):
 
 const completionChapter: Chapter = {
   id: 'complete',
-  label: '100% Completion',
-  short: '100%',
+  label: 'Checklist',
+  short: 'Checklist',
   sub: 'A Long Road · 35 lines',
   sections: [
     {
@@ -2056,7 +2056,7 @@ const trophiesChapter = tab('tr-trophies', 'Trophies', `${TROPHIES.length} troph
 export const views: View[] = [
   { id: 'story', label: 'Story', chapters: storyChapters },
   { id: 'side', label: 'Side', chapters: [sideChapter, otherStrands, kentonChapter] },
-  { id: 'collect', label: 'Progress', chapters: [vehiclesChapter, weaponsChapter, animalsChapter, equipmentChapter, collectionsChapter, activitiesChapter, contactsChapter, gangsChapter, robberiesChapter] },
+  { id: 'collect', label: 'Collect', chapters: [vehiclesChapter, weaponsChapter, animalsChapter, equipmentChapter, collectionsChapter, activitiesChapter, contactsChapter, gangsChapter, robberiesChapter] },
   { id: 'complete', label: '100%', chapters: [completionChapter, challengesChapter, trophiesChapter] },
 ];
 
